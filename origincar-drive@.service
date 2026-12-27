@@ -1,0 +1,20 @@
+[Unit]
+Description=OriginCar onboard driver (%i)
+After=local-fs.target
+PartOf=origincar-drive.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/root/ch_ws/src/origincar_web_control
+Environment=HOME=/root
+ExecStart=/bin/bash /root/ch_ws/src/origincar_web_control/run.sh %i
+KillSignal=SIGINT
+KillMode=mixed
+Restart=always
+RestartSec=5
+TimeoutStopSec=10
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

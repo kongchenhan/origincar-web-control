@@ -1,0 +1,5 @@
+[Unit]
+Description=OriginCar onboard driving
+Wants=origincar-drive@camera.service origincar-drive@base.service origincar-drive@web.service origincar-drive@lidar.service
+[Install]
+WantedBy=multi-user.target

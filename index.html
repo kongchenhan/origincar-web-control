@@ -1,0 +1,625 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OriginCar · 驾驶台</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#14253d;--muted:#60718b;--blue:#2059d5;--line:#dee6f0;--pale:#eff4fa}
+body{margin:0;background:#edf2f8;color:var(--ink);font:14px system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+header,.row,.brand,.actions,.choices,.metrics,.hud{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{background:#11223a;color:white;padding:13px max(3%,calc((100% - var(--desk,1300px))/2))}
+.brand{font:bold 21px Arial}.brand svg{padding:5px;background:var(--blue);border-radius:10px}
+h1,h2,p{margin:0}h1{font:500 16px system-ui;border-left:1px solid #53627a;padding-left:16px;margin-left:6px}
+#mode{color:#ffda96;background:#463c33;border:1px solid #776149;border-radius:7px;font-size:12px;padding:5px 9px}
+main{width:94%;max-width:var(--desk,1300px);margin:18px auto}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(336px,29vw,388px);gap:18px;align-items:start}
+section{background:white;border:1px solid var(--line);box-shadow:0 3px 10px #20395806;border-radius:17px;padding:18px;min-width:0}
+h2{font-size:17px}p,.tiny{color:var(--muted);font-size:12px;line-height:1.55}
+button{color:var(--ink);background:var(--pale);font:600 14px system-ui;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;touch-action:manipulation;user-select:none}
+button:disabled{cursor:default;opacity:.58}
+button:focus-visible,input:focus-visible{outline:3px solid #76abff;outline-offset:2px}
+@media(hover:hover){button:enabled:hover{filter:brightness(.94)}}
+.camera-head,.settings{flex-wrap:wrap}
+.choices{padding:3px;background:var(--pale);border-radius:10px;gap:2px}
+.choices button{padding:6px 11px;font-size:12px;color:var(--muted);border-radius:7px}
+.choices [aria-pressed=true]{background:white;box-shadow:0 1px 4px #18305c23;color:var(--blue);opacity:1}
+.view{position:relative;isolation:isolate;background:#101f33;border-radius:12px;margin:13px 0;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;color:#dce7ff}
+#video{position:absolute;width:100%;height:100%;inset:0}
+.hud,#radarToggle{position:absolute;top:12px;background:#0a172cda;border:1px solid #ffffff30;color:white;padding:7px 11px;font:600 12px system-ui;border-radius:8px}
+.hud{left:12px;gap:7px}#dot{height:8px;width:8px;background:#ffb643;border-radius:50%}
+#radarToggle{right:12px;display:flex;align-items:center;gap:6px}
+#radarToggle[aria-pressed=true]{color:#70ffdc}
+#radar{position:absolute;right:12px;bottom:12px;width:26%;height:42%;background:#101f33f5;border:1px solid #98b1ce85;border-radius:12px;overflow:hidden;box-shadow:0 3px 15px #07142d40}
+#radar.large{width:calc(100% - 24px);height:calc(100% - 69px)}
+#radarZoom{display:block;width:100%;height:100%;padding:0;background:none;position:relative}
+#radarZoom:focus-visible{outline-offset:-4px}
+#cloud{display:block;width:100%;height:100%}
+#zoomIcon{position:absolute;right:6px;top:6px;color:white;background:#233953ce;padding:4px;border-radius:5px}
+#radar.large #zoomIcon{transform:rotate(180deg)}
+#cloudState{color:var(--blue)}
+.settings{padding:1px 0 13px;border-bottom:1px solid var(--line);gap:6px 16px}
+#history{display:flex;align-items:center;gap:8px;flex:1;max-width:315px;min-width:160px}
+input{accent-color:var(--blue);margin:0;cursor:pointer}
+#duration{min-width:40px;width:0;flex:1}#seconds{min-width:38px;text-align:right;color:var(--ink);font-weight:650}
+.metrics{padding-top:14px;color:var(--muted);font-size:12px}
+.metrics div{flex:1;text-align:center}.metrics div+div{border-left:1px solid var(--line)}
+strong{display:block;font:650 22px system-ui;color:var(--ink);line-height:1.4}
+.panel{display:flex;flex-direction:column;gap:14px}
+.tag{font-size:13px;color:#465d79;background:var(--pale);border-radius:8px;padding:5px 10px}
+.panel.armed .tag{background:#fff0dd;color:#a04903}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.pad button{touch-action:none;border:1px solid #dae3ef;box-shadow:0 2px 0 #dce3ee;font-size:16px;min-height:43px}
+.pad small{font-size:12px;padding-left:6px;font-weight:500}
+#w{grid-column:2}#a{grid-column:1}
+.pad .on,#arm{background:var(--blue);border-color:var(--blue);color:white;box-shadow:none}
+#steering,.speed{border-top:1px solid var(--line);padding-top:11px}
+#steerValue,#limit{font:650 18px system-ui;color:var(--blue)}
+#steerValue{margin-right:auto}#centerSteer{padding:6px 12px;font-size:12px;color:var(--blue)}
+.dial{position:relative;margin:0 auto;max-width:310px}
+#steer{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+#fan{display:block;width:100%;cursor:crosshair;touch-action:none;user-select:none}
+#steer:focus-visible+#fan{outline:2px solid #76abff;border-radius:10px}
+#fan text{font:600 12px system-ui;fill:#50627d}
+#fan .limit{fill:#ab4709}
+#steering p{text-align:center}
+.speed{margin-top:-5px;padding-top:7px}
+#speed{width:100%;margin:11px 0 2px}
+#hint{color:#536683;font-size:12px;line-height:1.5}
+.actions button{flex:1;padding:13px 4px;font-size:15px}
+#stop{background:#d43240;color:white}
+#latency{grid-column:1/-1}
+#latencyValue{font:600 16px monospace;color:var(--blue)}
+#latencyPlot{height:68px;margin:18px 12px 0 38px;position:relative;background:linear-gradient(#e4eaf2 1px,transparent 1px) 0 0/100% 50%;border-bottom:1px solid var(--line)}
+#latencyPlot svg{display:block;width:100%;height:100%;overflow:visible}
+#latencyPlot span{position:absolute;right:calc(100% + 8px);transform:translateY(-50%);font:12px monospace;color:var(--muted)}
+#latencyTime{display:flex;justify-content:space-between;margin:8px 0 0 30px;font-size:11px;color:var(--muted)}
+@media(min-width:1200px){
+ .grid{grid-template-rows:auto 1fr;row-gap:12px;align-items:stretch}
+ .monitor{grid-row:1/3;display:flex;flex-direction:column}
+ .metrics{flex:1;min-height:62px}
+ .panel{gap:11px}
+ #latency{grid-column:2;padding:12px 18px;display:flex;flex-direction:column}
+ #latency h2{font-size:14px}
+ #latencyPlot{height:auto;min-height:48px;flex:1;margin:12px 4px 0 32px}
+ #latencyPlot svg{position:absolute;inset:0}
+ #latencyTime{margin:5px 0 0 30px}
+}
+/* Fit the video to the available height without cropping the camera feed. */
+@media(min-width:1200px) and (min-height:726px){
+ :root{
+  --edge:18px;
+  --workspace:calc(100dvh - 63px - 2 * var(--edge));
+  --controls:clamp(350px,26vw,440px);
+  --video-ratio:calc(16 / 9);
+  /* Reserve the camera header, telemetry, card padding and column gap. */
+  --desk:calc((var(--workspace) - 260px) * var(--video-ratio) + var(--controls) + 56px);
+ }
+ :root:has(#video[height="480"]){--video-ratio:calc(4 / 3)}
+ main{margin-block:var(--edge)}
+ .grid{min-height:var(--workspace);grid-template-columns:minmax(0,1fr) var(--controls)}
+ .panel{gap:clamp(10px,calc(6dvh - 39px),24px)}
+ .dial{max-width:clamp(300px,calc(42dvh - 50px),380px)}
+ .pad button{min-height:clamp(43px,5.5dvh,64px)}
+}
+@media(min-width:1200px) and (min-height:726px) and (max-height:810px){
+ :root{--edge:10px}
+ .panel{padding-block:12px;gap:8px}
+ .dial{max-width:275px}
+ #latency{padding-block:9px}
+ #latencyPlot{min-height:34px}
+}
+@media(min-width:901px) and (max-width:1199px){
+ .panel{align-self:stretch;justify-content:space-between}
+}
+@media(max-width:1100px){.grid{gap:12px}section{padding:13px}.panel{gap:11px}.choices button{padding:6px}.settings{gap:6px}}
+@media(max-width:900px),(max-height:725px){
+ main{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+ .actions{position:fixed;bottom:0;right:0;left:0;z-index:4;padding:9px max(4%,calc(50% - 320px)) calc(9px + env(safe-area-inset-bottom));background:white;box-shadow:0 -3px 18px #15365a16}
+}
+@media(max-width:900px){
+ .grid{grid-template-columns:100%}main{max-width:720px;margin-top:10px}
+ header{padding-block:9px}.brand{font-size:17px}.brand svg{width:30px;height:30px}h1{font-size:14px;margin:0;padding-left:10px}
+ .panel{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:18px}
+ .panel>.row,#hint{grid-column:1/-1}#steering{grid-column:2;grid-row:2/4;border:0;padding:0}
+ .pad button{padding:6px 1px}.pad small{padding-left:3px}
+}
+@media(max-width:620px){
+ main{width:97%}section{padding:10px;border-radius:13px}
+ .panel{display:flex;align-items:stretch}.panel>.row{order:-2}.pad{order:-1}
+ .brand{gap:7px}h1{font-size:13px}#mode{font-size:11px;padding:4px 6px}
+ h2{font-size:15px}.choices{width:100%}.choices button{flex:1}
+ .camera-head{gap:5px}.view{margin:8px 0}.metrics{padding-top:8px}.metrics strong{font-size:17px}
+ #radar{bottom:6px;right:6px;width:32%;height:53%;border-radius:8px}
+ #radar.large{width:calc(100% - 12px);height:calc(100% - 47px)}
+ .hud,#radarToggle{top:6px;font-size:10px;padding:5px 7px}.hud{left:6px}#radarToggle{right:6px}
+ #history{max-width:none}#zoomIcon{width:18px;height:18px;padding:2px;top:3px;right:3px}
+ .settings{padding-bottom:6px}.dial{max-width:265px}
+}
+@media(max-width:620px){
+ #mode span{display:none}
+ .pad{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #w,#a{grid-column:auto}
+ #w{grid-column:2;grid-row:1}#a{grid-column:1;grid-row:1}
+ .pad small{display:block;padding:0}
+ .pad button{min-height:48px}
+ .panel{gap:9px}
+ .settings{gap:3px}
+ .settings>div:first-child{display:flex;align-items:center;width:100%;gap:6px;flex-wrap:wrap;font-size:12px}
+ .settings p{margin-left:auto;font-size:11px}
+ #duration{height:24px}
+}
+@media(max-width:360px){.brand{font-size:15px}h1{font-size:12px}.settings p{width:100%}}
+@media(max-width:620px){
+ #switchInfo{display:none}
+ #switchInfo.notice{display:block}
+ .metrics{padding-top:4px}
+ .metrics strong{font-size:16px}
+ .grid{gap:8px}
+}
+@media(max-width:360px){.settings p{width:auto;font-size:10px}.settings>div:first-child{gap:3px}}
+@media(orientation:landscape) and (max-height:510px) and (min-width:640px){
+ header{display:none}
+ main{max-width:none;margin-top:5px;width:99%}
+ .grid{grid-template-columns:minmax(0,1fr) 35%;gap:6px}
+ section{padding:7px;border-radius:10px}
+ .panel{display:flex;align-items:stretch;gap:6px}
+ .monitor{display:flex;flex-direction:column}
+ .view{order:-1;margin:0 0 6px}
+ .camera-head{order:1;margin-top:8px}
+ .pad button{padding:3px;min-height:33px;font-size:14px}
+ .pad small{font-size:10px}
+ .dial{max-width:208px}
+ #steering{padding:0;border:0}
+ #steering p{display:none}
+ .actions{left:auto;width:35%;padding:6px;gap:6px}
+ .actions button{padding:10px 0;font-size:13px}
+ .settings{padding-bottom:5px}
+ #switchInfo{order:2}
+}
+</style>
+<header><div class="brand"><svg width="37" height="37" viewBox="0 0 28 28" fill="none" stroke="white" stroke-width="2.5"><circle cx="14" cy="14" r="11"/><path d="M3 12h22M9 12l5 6 5-6M14 18v7"/></svg>OriginCar <h1>远程驾驶台</h1></div><span class="tag" id="mode"><span>RDK X3 · </span>实车模式</span></header>
+<main><div class="grid">
+<section class="monitor">
+<div class="row camera-head">
+<div><h2>前置摄像头</h2><span class="tiny" id="info">等待视频</span></div>
+<div class="choices" id="resolution" role="group" aria-label="分辨率">
+<button value="1080" aria-pressed="false">1080p</button><button value="720" aria-pressed="false">720p</button><button value="480" aria-pressed="false">480p</button><button value="360" aria-pressed="false">360p</button>
+</div></div>
+<div class="view">
+<span id="empty">正在连接摄像头…</span><canvas id="video" width="1920" height="1080"></canvas>
+<div class="hud"><i id="dot"></i><span id="cam">CONNECTING</span></div>
+<button id="radarToggle" aria-pressed="true" aria-controls="radar"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4"/><path d="M10 10L18 2"/></svg>雷达小窗</button>
+<div id="radar">
+<button id="radarZoom" aria-label="放大雷达点云" aria-expanded="false">
+<canvas id="cloud" aria-label="车头朝上，红色斜线为车身估计范围，距离环间隔半米"></canvas>
+<svg id="zoomIcon" width="25" height="25" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3H9M11 17H17V11M3 3L9 9M17 17L11 11"/></svg>
+</button></div></div>
+<div class="row settings">
+<div><b>激光雷达</b> <span class="tiny" id="cloudState">连接中</span>
+<p>每圈 0.5 米 · 红斜线为车身估计范围</p></div>
+<div class="tiny" id="history"><label for="duration">保留时长</label><input type="range" id="duration" min="0.1" step="0.1" max="3" value="1"><output id="seconds" for="duration">1 秒</output></div>
+</div>
+<div class="metrics"><div>指令速度 · m/s<strong id="vel">0.00</strong></div><div>目标转角<strong id="angle">0°</strong></div><div>运动指令<strong id="motion">停车</strong></div></div>
+<p id="switchInfo" role="status" style="margin-top:10px;text-align:center">锁车后可切换分辨率，摄像头会短暂重启。</p></section>
+<section class="panel"><div class="row"><h2>底盘控制</h2><span id="state" class="tag">已锁定</span></div>
+<div class="pad"><button id="w">W<small>↑ 前进</small></button><button id="a">A<small>← 左转</small></button><button id="s">S<small>↓ 后退</small></button><button id="d">D<small>右转 →</small></button></div>
+<div id="steering">
+<div class="row"><b>固定转角</b><output id="steerValue" for="steer">15°</output><button id="centerSteer">归零</button></div>
+<div class="dial">
+<input id="steer" aria-label="固定转角" type="range" min="0" max="23" step="1" value="15">
+<svg id="fan" viewBox="0 0 300 140" aria-hidden="true">
+<path id="fanBase" fill="#edf2f9" stroke="#d6e2ef"/>
+<path id="fanRange" fill="#c7defe"/>
+<path id="ticks" stroke="#7190b6" stroke-width="1.5"/>
+<path id="fanArc" fill="none" stroke="#2464df" stroke-width="4" stroke-linecap="round"/>
+<g id="fanLabels" text-anchor="middle" dominant-baseline="middle"></g>
+<path id="limitTicks" stroke="#cc6016" stroke-width="3" stroke-linecap="round"/>
+<circle id="knob" r="5" fill="#2363df" stroke="white" stroke-width="2"/>
+<g fill="#1e3b63"><path id="needle" d="M150 40L154 123H146Z"/><circle cx="150" cy="123" r="8"/><circle cx="150" cy="123" r="3" fill="white"/></g>
+</svg></div>
+<p>拖动或滚轮调角度 · 按住 A / D 转向</p>
+</div>
+<div class="speed"><div class="row"><b>速度上限</b><span id="limit">0.30 m/s</span></div><input id="speed" aria-label="速度上限" type="range" min="5" max="65" value="30"><div class="row tiny"><span>0.05 m/s</span><span>0.65 m/s</span></div></div>
+<div class="note" id="hint">解锁后按住行驶，松开停车。请在安全场地操作。</div>
+<div class="actions"><button id="arm">解锁实车</button><button id="stop">■ 急停 · 空格</button></div></section>
+<section id="latency" aria-label="最近 30 秒的视频请求延迟">
+<div class="row"><h2>视频请求延迟 <span class="tiny">（ms）</span></h2><span id="latencyValue">— ms</span></div>
+<div id="latencyPlot">
+<span style="top:0" id="latencyTop">100</span><span style="top:50%" id="latencyMid">50</span><span style="top:100%">0</span>
+<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+<path id="latencyLine" fill="none" stroke="#235de5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+</svg></div>
+<div id="latencyTime"><span>30 秒前</span><span>20 秒前</span><span>10 秒前</span><span>现在</span></div>
+</section></div></main>
+<script>
+const $=s=>document.querySelector(s), txt=(id,v)=>$('#'+id).textContent=v;
+const ACK_MS=450,FRAME_MS=550,RETRY_MS=300,MAX_MISSES=10;
+let paused=false,resume=null,barrier=0;
+function pause(reason,count=1){
+ if(!paused){
+  paused=true;barrier=seq;pressed.clear();pointer.clear();show()
+ }
+ txt('state',reason+' · 暂停 '+count+'/'+MAX_MISSES);
+ txt('hint','已请求停车，恢复后请松开并重新按键。')
+}
+let lastSent=-Infinity,ackSeq=-1;
+const reasonText={frame:'画面超时',heartbeat:'控制心跳超时',source:'摄像头或底盘未就绪',locked:'已锁定'};
+const pressed=new Set(),pointer=new Map(),slider=$('#speed'),ctx=$('#video').getContext('2d');
+let switching=false,revision=0;
+let id='',seq=0,image=0,epoch=0,last=0,pending=false;
+const steer=$('#steer'),centerSteer=$('#centerSteer');
+const leftLimit=18,rightLimit=23;
+let steering=Number(steer.value);
+function target(){
+ const left=pressed.has('a'),right=pressed.has('d');
+ if(left===right)return 0;
+ return left?-Math.min(steering,leftLimit):Math.min(steering,rightLimit)
+}
+function keys(){
+ const v=+pressed.has('w')-pressed.has('s'),angle=target();
+ // Positive steering means left on the chassis, right on the screen.
+ return v&&angle?[v,-Math.sign(angle),+slider.value,Math.abs(angle)]:[v,0,+slider.value]
+}
+// The fan sets a magnitude. Only A/D choose the direction of travel.
+const fan=$('#fan'),scale=138/rightLimit;
+const rotation=value=>(value-rightLimit/2)*scale;
+function polar(angle,r){
+ const a=rotation(angle)*Math.PI/180;
+ return [150+r*Math.sin(a),123-r*Math.cos(a)]
+}
+function arc(from,to,r){
+ return 'M'+polar(from,r)+' A'+r+' '+r+' 0 0 1 '+polar(to,r)
+}
+function sector(from,to){
+ return arc(from,to,99)+' L150 123 Z'
+}
+$('#fanBase').setAttribute('d',sector(0,rightLimit));
+let ticks='',marks='';
+for(let i=0;i<=rightLimit;i++){
+ const limit=i===leftLimit||i===rightLimit;
+ const major=i%5===0||limit;
+ ticks+='M'+polar(i,major?85:92)+' L'+polar(i,97);
+ if(limit)marks+='M'+polar(i,83)+' L'+polar(i,103);
+ if(!major||(!limit&&i>leftLimit))continue;
+ const label=document.createElementNS(fan.namespaceURI,'text');
+ const [x,y]=polar(i,i===rightLimit?128:113);
+ label.setAttribute('x',x);label.setAttribute('y',y);
+ if(limit){
+  label.setAttribute('class','limit');
+  if(i===leftLimit)label.setAttribute('text-anchor','start')
+ }
+ label.textContent=(i===leftLimit?'左限 ':i===rightLimit?'右限 ':'')+i+'°';
+ $('#fanLabels').append(label)
+}
+$('#ticks').setAttribute('d',ticks);
+$('#limitTicks').setAttribute('d',marks);
+function drawFan(){
+ $('#fanRange').setAttribute('d',sector(0,steering));
+ $('#fanArc').setAttribute('d',arc(0,steering,99));
+ const [x,y]=polar(steering,99);
+ $('#knob').setAttribute('cx',x);$('#knob').setAttribute('cy',y);
+ $('#needle').setAttribute('transform','rotate('+rotation(steering)+' 150 123)')
+}
+let drag=null;
+function dragAngle(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(fan.getScreenCTM().inverse());
+ const dx=p.x-150,dy=Math.max(0,123-p.y);
+ if(Math.hypot(dx,dy)<12)return;
+ setSteering(rightLimit/2+Math.atan2(dx,dy)*180/Math.PI/scale)
+}
+fan.onpointerdown=e=>{
+ if(e.button!==0||drag!==null)return;
+ drag=e.pointerId;fan.setPointerCapture(drag);steer.focus({preventScroll:true});dragAngle(e)
+};
+fan.onpointermove=e=>{if(drag===e.pointerId)dragAngle(e)};
+fan.onlostpointercapture=fan.onpointerup=fan.onpointercancel=e=>{
+ if(drag===e.pointerId)drag=null
+};
+function show(){
+ const [v,,s]=keys(),angle=target();
+ const text=angle?(angle<0?'左 ':'右 ')+Math.abs(angle)+'°':'0°';
+ txt('vel',(v*s/100).toFixed(2));txt('motion',v>0?'前进':v<0?'后退':'停车');txt('angle',v?text:'0°');
+ txt('steerValue',steering+'°');
+ steer.value=steering;
+ steer.setAttribute('aria-valuetext',steering+'°');
+ drawFan();
+ $('.panel').classList.toggle('armed',!!id);
+ for(const k of 'wasd'){$('#'+k).classList.toggle('on',pressed.has(k));$('#'+k).disabled=!id||paused}
+ for(const b of $('#resolution').children)b.disabled=!!id||pending||switching;
+ $('#arm').disabled=!!id||pending||switching;txt('limit',(s/100).toFixed(2)+' m/s')
+}
+async function post(action){
+ const body=JSON.stringify({action,id,resume,number:++seq,keys:keys(),time:Date.now(),image});
+ return (await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:action==='stop'})).json()
+}
+function halt(reason='已急停',notify=true){
+ epoch++;paused=false;resume=null;pending=false;id='';pressed.clear();pointer.clear();show();txt('state',reason);
+ if(notify)post('stop').catch(()=>{});
+}
+$('#stop').onclick=()=>halt();
+$('#arm').onclick=arm;
+async function arm(){
+ if(!image)return halt($('#cam').textContent==='DELAY'?'画面延迟过高':'等待视频',false);
+ pending=true;show();const e=++epoch;
+ {
+  txt('state','等待新画面');
+  const previous=image,deadline=performance.now()+1000;
+  while(epoch===e&&image===previous&&performance.now()<deadline)
+   await new Promise(resolve=>setTimeout(resolve,12));
+  if(epoch!==e)return;
+  if(!image||image===previous)return halt('画面超时',false)
+ }
+ try{const r=await post('arm');if(epoch!==e)return;
+ if(!r.id)return halt(r.busy?'其他窗口控制中':reasonText[r.reason]||'连接未就绪',false);
+ id=r.id;pending=false;last=performance.now();txt('state','已解锁');txt('hint','空格急停并锁定。切换窗口会自动锁定，需重新启用。');show();tick()
+ }catch{halt('连接中断')}
+};
+async function tick(){
+ if(!id)return;
+ const gap=performance.now()-last;
+ if(gap>=ACK_MS){
+  const misses=1+Math.floor((gap-ACK_MS)/RETRY_MS);
+  if(misses>=MAX_MISSES)return halt('通信超时 · 已锁定');
+  pause('通信超时',misses)
+ }
+ const e=epoch,n=seq+1;
+ lastSent=performance.now();
+ try{let r=await post('drive');if(epoch!==e||n<=ackSeq)return;
+ ackSeq=n;
+ if(!r.active)return halt(reasonText[r.reason]||'控制连接未就绪',false);
+ last=performance.now();
+ if(r.resume){
+  resume=r.resume;
+  pause(reasonText[r.reason]||'已暂停',r.misses)
+ }else if(paused&&n>barrier&&image){
+  paused=false;resume=null;show();txt('state','已解锁');txt('hint','通信已恢复，请松开并重新按键。')
+ }
+ }catch{if(epoch===e&&n>ackSeq&&!paused)pause('通信异常')}
+}
+function key(k,down){
+ if(!id||paused||!['w','a','s','d'].includes(k))return;
+ if(!down&&!pressed.has(k))return;
+ if(down)pressed.add(k);else pressed.delete(k);
+ show();tick()
+}
+onkeydown=e=>{if(e.code==='Space'||e.code==='Escape'){e.preventDefault();halt()}else if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)key(e.key.toLowerCase(),true)};
+onkeyup=e=>key(e.key.toLowerCase(),false);
+for(const k of 'wasd'){
+ const b=$('#'+k);b.oncontextmenu=e=>e.preventDefault();
+ b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);pointer.set(e.pointerId,k);key(k,true)};
+ b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>{if(pointer.delete(e.pointerId))key(k,false)}
+}
+function setSteering(angle){
+ if(steer.disabled)return;
+ steering=Math.max(0,Math.min(rightLimit,Math.round(angle)));
+ show();
+ // The existing heartbeat sends drag updates without flooding /control.
+ if(keys()[0]&&(!steering||performance.now()-lastSent>=40))tick()
+}
+steer.oninput=()=>{
+ const x=Number(steer.value);
+ setSteering(x)
+};
+steer.onkeydown=e=>{
+ const step=e.shiftKey?3:1;
+ const mapped={ArrowLeft:steering-step,ArrowRight:steering+step,ArrowUp:steering+step,
+  ArrowDown:steering-step,Home:0,End:rightLimit};
+ if(Object.hasOwn(mapped,e.key)){e.preventDefault();setSteering(mapped[e.key])}
+};
+centerSteer.onclick=()=>setSteering(0);
+const steeringArea=$('#steering');
+steeringArea.addEventListener('wheel',e=>{
+ if(steer.disabled||e.ctrlKey||e.metaKey)return;
+ const delta=e.deltaY||(e.shiftKey?e.deltaX:0);
+ if(!delta)return;
+ e.preventDefault();
+ setSteering(steering-Math.sign(delta)*(e.shiftKey?3:1))
+},{passive:false});
+steeringArea.onmousedown=e=>{
+ if(e.button===1&&!steer.disabled){e.preventDefault();setSteering(0)}
+};
+slider.oninput=show;
+onblur=onpagehide=()=>{if(id||pending)halt('窗口失焦已锁定')};
+document.onvisibilitychange=()=>{if(document.hidden)onblur()};
+// New images also send a heartbeat. Keep key changes immediate.
+setInterval(()=>{if(performance.now()-lastSent>=50)tick()},20);show();
+let expiry;
+for(const button of $('#resolution').children)button.onclick=async()=>{
+ if(id||pending||switching||button.getAttribute('aria-pressed')==='true')return;
+ $('#switchInfo').classList.add('notice');
+ switching=true;revision++;image=0;clearTimeout(expiry);show();
+ txt('switchInfo','正在切换到 '+button.textContent+'，请稍候…');
+ txt('cam','WAIT');txt('info','等待摄像头');txt('empty','正在切换分辨率');
+ ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);$('#empty').hidden=false;
+ try{
+  const r=await fetch('/resolution',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({height:Number(button.value)}),signal:AbortSignal.timeout(75000)});
+  txt('switchInfo',r.ok?'锁车后可切换分辨率，摄像头会短暂重启。':
+   r.status===409?'车辆已解锁或其他窗口正在切换。':'切换失败，请检查摄像头状态。');
+ }catch{txt('switchInfo','切换请求中断，请以实时画面为准。')}
+ finally{switching=false;show()}
+};
+function delayed(){
+ image=0;
+ if(id)pause('画面超时');
+ txt('cam','DELAY');txt('info','网络延迟 · 暂停驾驶');
+ $('#dot').style.background='#ffb643';
+}
+async function camera(){
+ if(switching||document.hidden){image=0;setTimeout(camera,180);return}
+ const started=performance.now(),version=revision;
+ let delay=8;
+ try{
+ const path='/frame';
+ const r=await fetch(path,{signal:AbortSignal.timeout(id?900:8000)});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ const bitmap=await createImageBitmap(await r.blob());
+ if(version!==revision){bitmap.close();setTimeout(camera,50);return}
+ const {width,height}=bitmap;
+ for(const b of $('#resolution').children)b.setAttribute('aria-pressed',String(Number(b.value)===height));
+ if(ctx.canvas.width!==width||ctx.canvas.height!==height){
+  ctx.canvas.parentElement.style.aspectRatio=width+"/"+height;
+  ctx.canvas.width=width;ctx.canvas.height=height;
+ }
+ ctx.drawImage(bitmap,0,0);bitmap.close();
+ $('#empty').hidden=true;
+ const size=width+' × '+height;
+ const next=+r.headers.get('X-Frame'),changed=next!==image;
+ const elapsed=performance.now()-started;
+ latencySamples.push([performance.now(),elapsed]);
+ clearTimeout(expiry);
+ if(elapsed>=FRAME_MS||!next){
+  delayed()
+ }else{
+  expiry=setTimeout(delayed,FRAME_MS-elapsed);
+  image=next;
+  if(id&&changed)tick();
+ // Pace the stream on fast links. Keep only one image request in flight.
+ delay=Math.max(8,70-elapsed);
+ txt('info',size+' · 原画 · '+Math.round(elapsed)+' ms');txt('cam','LIVE');$('#dot').style.background='#32e6a2'
+ }
+ }catch(err){
+ if(version!==revision){setTimeout(camera,50);return}
+ clearTimeout(expiry);
+ const problem=err.message==='HTTP 401'?'登录已失效，请刷新':err.message==='HTTP 503'?'摄像头暂无新帧':err.name==='TimeoutError'?'网络请求超时':err.message.startsWith('HTTP ')?err.message:'视频连接失败';
+ image=0;ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);$('#empty').hidden=false;txt('empty','暂无画面 · 正在重连');txt('info',problem);txt('cam','OFFLINE');$('#dot').style.background='#ffb643';delay=id?100:650;if(id)pause('视频中断')
+ }
+ setTimeout(camera,delay)
+}
+const latencySamples=[];
+setInterval(()=>{
+ const now=performance.now();
+ while(latencySamples.length&&now-latencySamples[0][0]>30000)latencySamples.shift();
+ if(document.hidden)return;
+ const peak=latencySamples.reduce((m,s)=>Math.max(m,s[1]),100);
+ const step=peak>1000?500:peak>300?100:50;
+ const top=Math.ceil(peak/step)*step;
+ txt('latencyTop',top);txt('latencyMid',top/2);
+ let path='',previous=-Infinity;
+ for(const [t,ms] of latencySamples){
+  const x=(1000-(now-t)/30).toFixed(2),y=(100-100*ms/top).toFixed(2);
+  path+=t-previous>600?'M'+x+' '+y+'l0 0.01':'L'+x+' '+y;
+  previous=t;
+ }
+ $('#latencyLine').setAttribute('d',path);
+ const latest=latencySamples[latencySamples.length-1];
+ txt('latencyValue',latest&&now-latest[0]<1000?Math.round(latest[1])+' ms':'— ms');
+},250);
+camera()
+// ROS x is forward, y is left. Store each scan in the odometry frame.
+function projectScan([stamp,pose,start,step,ranges]){
+ const [x,y,yaw]=pose||[0,0,0], c=Math.cos(yaw),s=Math.sin(yaw);
+ // X2L base_link -> laser_link calibration, in metres and radians.
+ const ox=x-.0055*c-.0117*s,oy=y-.0055*s+.0117*c;
+ const points=[];
+ for(let i=0;i<ranges.length;i++){
+  if(!ranges[i])continue;
+  const a=start+i*step+yaw-24.8*Math.PI/180,r=ranges[i]/1000;
+  points.push(ox+r*Math.cos(a),oy+r*Math.sin(a))
+ }
+ return {stamp,points}
+}
+// OriginCar URDF: base_link length and outer tyre width, in metres.
+function drawFootprint(g,k){
+ const w=.214*k,h=.276*k;
+ g.save();
+ g.translate(-w/2,-h/2);
+ g.fillStyle='rgba(212,42,60,.18)';
+ g.fillRect(0,0,w,h);
+ g.strokeStyle='#ff5966';g.lineWidth=1.6;
+ g.strokeRect(0,0,w,h);
+ g.beginPath();g.rect(0,0,w,h);g.clip();
+ g.beginPath();
+ for(let x=-h;x<w;x+=Math.min(7,w/2)){
+  g.moveTo(x,h);g.lineTo(x+h,0)
+ }
+ g.stroke();g.restore()
+}
+function initCloud(){
+ const canvas=$('#cloud'),g=canvas.getContext('2d'),duration=$('#duration');
+ const radar=$('#radar'),zoom=$('#radarZoom'),toggle=$('#radarToggle');
+ function expand(large){
+  radar.classList.toggle('large',large);
+  zoom.setAttribute('aria-expanded',String(large));
+  zoom.setAttribute('aria-label',large?'缩小雷达点云':'放大雷达点云');
+  $('#zoomIcon path').setAttribute('d',large?'M9 3V9H3M11 17V11H17M3 3L9 9M17 17L11 11':'M3 9V3H9M11 17H17V11M3 3L9 9M17 17L11 11');
+  draw()
+ }
+ zoom.onclick=()=>expand(!radar.classList.contains('large'));
+ toggle.onclick=()=>{
+  radar.hidden=!radar.hidden;
+  toggle.setAttribute('aria-pressed',String(!radar.hidden));
+  expand(false)
+ };
+ let frames=[],pose=null,generation,lastTime=-Infinity,received=0;
+ function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(w,h)/2.4;
+  if(!w||!h){txt('cloudState','小窗已隐藏');return}
+  const ratio=Math.min(devicePixelRatio,2);
+  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+   canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)
+  }
+  g.setTransform(ratio,0,0,ratio,0,0);
+  g.clearRect(0,0,w,h);g.translate(w/2,h/2);
+  g.strokeStyle='#314862';g.fillStyle='#a1b6cb';g.font='11px system-ui';
+  g.beginPath();g.moveTo(-w/2,0);g.lineTo(w/2,0);g.moveTo(0,-h/2);g.lineTo(0,h/2);g.stroke();
+  for(let r=.5;r<=Math.hypot(w,h)/(2*k);r+=.5){
+   g.beginPath();g.arc(0,0,k*r,0,2*Math.PI);g.stroke();
+   if(w>150&&k*r+32<w/2)g.fillText(r+' m',r*k+4,-6)
+  }
+  if(h>145)g.fillText('前',-6,16-h/2);
+  drawFootprint(g,k);
+  const now=lastTime+(performance.now()-received)/1000;
+  if(frames.length && now-frames[frames.length-1].stamp>.7)frames=[];
+  const [x,y,a]=pose||[0,0,0],c=Math.cos(a),s=Math.sin(a);
+  let count=0;
+  for(const {stamp,points} of frames){
+   const age=now-stamp;
+   if(age>duration.value)continue;
+   const fresh=age<.3;
+   g.fillStyle=fresh?'#65ffda':'#62baff';
+   g.globalAlpha=fresh?1:.18+.6*(1-age/duration.value);
+   const size=(fresh?3:2)*Math.min(1,Math.max(.6,k/70));
+   for(let i=0;i<points.length;i+=2){
+    const dx=points[i]-x,dy=points[i+1]-y;
+    const u=k*(s*dx-c*dy),v=-k*(c*dx+s*dy);
+    if(Math.abs(u)>w/2||Math.abs(v)>h/2)continue;
+    g.fillRect(u-size/2,v-size/2,size,size);count++
+   }
+  }
+  g.globalAlpha=1;g.fillStyle='#ffbf55';
+  const arrow=Math.min(1,k*.009);g.scale(arrow,arrow);
+  g.beginPath();g.moveTo(0,-10);g.lineTo(-7,8);g.lineTo(0,5);g.lineTo(7,8);g.fill();
+  txt('cloudState',!frames.length?'雷达离线':!pose?'无里程计 · 仅单帧':count?count+' 点':'范围内无点')
+ }
+ new ResizeObserver(draw).observe(canvas);
+ async function poll(){
+  if(radar.hidden){frames=[];setTimeout(poll,200);return}
+  const start=performance.now();
+  try{
+   const res=await fetch('/lidar',{cache:'no-store',signal:AbortSignal.timeout(550)});
+   if(!res.ok)throw Error();
+   const data=await res.json();
+   if(!data){frames=[]}
+   else{
+    if(!data.pose||!pose||generation!==data.epoch||data.now<lastTime||data.now-lastTime>.7)frames=[];
+    generation=data.epoch;pose=data.pose;lastTime=data.now;received=start;
+    frames=frames.filter(f=>lastTime-f.stamp<=Number(duration.max));
+    for(const frame of data.frames){
+     if(!frames.length||frame[0]>frames[frames.length-1].stamp)frames.push(projectScan(frame))
+    }
+   }
+  }catch{frames=[]}
+  draw();
+  const delay=frames.length ? Math.min(200,Number(duration.value)*500) : 200;
+  setTimeout(poll,delay)
+ }
+ duration.oninput=()=>{txt('seconds',duration.value+' 秒');draw()};
+ setInterval(()=>{
+  if(!frames.length||radar.hidden)return;
+  const elapsed=performance.now()-received;
+  if(elapsed>650||(Number(duration.value)<.4&&elapsed>=Number(duration.value)*500))draw()
+ },40);
+ poll()
+}
+initCloud()
+</script></html>

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.env*
+*.pem
+*.key
+*.crt
+*.p12
+username
+password
+*.log
+*.db3
+*.mcap
+*.bag
