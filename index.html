@@ -1,235 +1,1388 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
 <title>OriginCar · 驾驶台</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#14253d;--muted:#60718b;--blue:#2059d5;--line:#dee6f0;--pale:#eff4fa}
-body{margin:0;background:#edf2f8;color:var(--ink);font:14px system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
-header,.row,.brand,.actions,.choices,.metrics,.hud{display:flex;align-items:center;gap:10px}
-header,.row{justify-content:space-between}
-header{background:#11223a;color:white;padding:13px max(3%,calc((100% - var(--desk,1300px))/2))}
-.brand{font:bold 21px Arial}.brand svg{padding:5px;background:var(--blue);border-radius:10px}
-h1,h2,p{margin:0}h1{font:500 16px system-ui;border-left:1px solid #53627a;padding-left:16px;margin-left:6px}
-#mode{color:#ffda96;background:#463c33;border:1px solid #776149;border-radius:7px;font-size:12px;padding:5px 9px}
-main{width:94%;max-width:var(--desk,1300px);margin:18px auto}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(336px,29vw,388px);gap:18px;align-items:start}
-section{background:white;border:1px solid var(--line);box-shadow:0 3px 10px #20395806;border-radius:17px;padding:18px;min-width:0}
-h2{font-size:17px}p,.tiny{color:var(--muted);font-size:12px;line-height:1.55}
-button{color:var(--ink);background:var(--pale);font:600 14px system-ui;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;touch-action:manipulation;user-select:none}
-button:disabled{cursor:default;opacity:.58}
-button:focus-visible,input:focus-visible{outline:3px solid #76abff;outline-offset:2px}
-@media(hover:hover){button:enabled:hover{filter:brightness(.94)}}
-.camera-head,.settings{flex-wrap:wrap}
-.choices{padding:3px;background:var(--pale);border-radius:10px;gap:2px}
-.choices button{padding:6px 11px;font-size:12px;color:var(--muted);border-radius:7px}
-.choices [aria-pressed=true]{background:white;box-shadow:0 1px 4px #18305c23;color:var(--blue);opacity:1}
-.view{position:relative;isolation:isolate;background:#101f33;border-radius:12px;margin:13px 0;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;color:#dce7ff}
-#video{position:absolute;width:100%;height:100%;inset:0}
-.hud,#radarToggle{position:absolute;top:12px;background:#0a172cda;border:1px solid #ffffff30;color:white;padding:7px 11px;font:600 12px system-ui;border-radius:8px}
-.hud{left:12px;gap:7px}#dot{height:8px;width:8px;background:#ffb643;border-radius:50%}
-#radarToggle{right:12px;display:flex;align-items:center;gap:6px}
-#radarToggle[aria-pressed=true]{color:#70ffdc}
-#radar{position:absolute;right:12px;bottom:12px;width:26%;height:42%;background:#101f33f5;border:1px solid #98b1ce85;border-radius:12px;overflow:hidden;box-shadow:0 3px 15px #07142d40}
-#radar.large{width:calc(100% - 24px);height:calc(100% - 69px)}
-#radarZoom{display:block;width:100%;height:100%;padding:0;background:none;position:relative}
-#radarZoom:focus-visible{outline-offset:-4px}
+:root{
+ color-scheme:dark;
+ --bg:#0a0c10;
+ --surface:#12151ce8;
+ --surface-solid:#141820;
+ --surface-2:#1c222d;
+ --surface-3:#252d3c;
+ --line:#2c3546;
+ --line-hard:#3b465c;
+ --ink:#f4f7fb;
+ --ink-dark:#0b0d10;
+ --muted:#93a0b5;
+ --lime:#d8fa00;
+ --lime-soft:#d8fa0024;
+ --orange:#ff5c1a;
+ --danger:#ff2a3c;
+ --cyan:#00f0ff;
+ --ok:#26f09e;
+ --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+ --sans:"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+ --dots:radial-gradient(#ffffff0c 1px,transparent 1px) 0 0/8px 8px;
+ --hard-shadow:4px 4px 0 #00000088;
+}
+html,body{margin:0;padding:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:14px var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+.tiny{color:var(--muted);font-size:12px;line-height:1.45}
+.row,.brand,.actions,.choices,.metrics,.hud,.top-mid,.top-right{display:flex;align-items:center;gap:10px}
+.row{justify-content:space-between}
+
+/* Base interactive elements */
+button{
+ color:var(--ink);
+ background:var(--surface-2);
+ border:1.5px solid var(--line-hard);
+ font:700 13px var(--sans);
+ border-radius:6px;
+ padding:7px 12px;
+ cursor:pointer;
+ touch-action:manipulation;
+ user-select:none;
+ transition:background-color .14s ease,border-color .14s ease,color .14s ease,transform .08s ease,box-shadow .14s ease;
+}
+button:disabled{cursor:default;opacity:.48}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+@media(hover:hover){button:enabled:hover{border-color:var(--lime);background:var(--surface-3)}}
+
+/* Custom Acid Lime Range Sliders */
+input{accent-color:var(--lime);margin:0;cursor:pointer}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:22px}
+input[type=range]::-webkit-slider-runnable-track{
+ height:6px;
+ border-radius:2px;
+ background:repeating-linear-gradient(90deg,#262f3f 0 6px,#171c26 6px 8px);
+ border:1px solid #384459;
+}
+input[type=range]::-webkit-slider-thumb{
+ -webkit-appearance:none;
+ appearance:none;
+ width:14px;
+ height:18px;
+ margin-top:-7px;
+ border-radius:2px;
+ background:var(--lime);
+ border:2px solid var(--ink-dark);
+ box-shadow:0 0 0 1px var(--lime),2px 2px 0 #000000aa;
+ transform:skewX(-12deg);
+}
+input[type=range]::-moz-range-track{
+ height:6px;
+ border-radius:2px;
+ background:repeating-linear-gradient(90deg,#262f3f 0 6px,#171c26 6px 8px);
+ border:1px solid #384459;
+}
+input[type=range]::-moz-range-thumb{
+ width:14px;
+ height:18px;
+ border-radius:2px;
+ background:var(--lime);
+ border:2px solid var(--ink-dark);
+ box-shadow:0 0 0 1px var(--lime),2px 2px 0 #000000aa;
+ transform:skewX(-12deg);
+}
+
+/* Shared ZZZ industrial glass panel surface */
+.zzz-card{
+ background:var(--dots),var(--surface);
+ backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);
+ border:1.5px solid var(--line-hard);
+ border-radius:8px;
+ box-shadow:var(--hard-shadow),inset 0 1px 0 #ffffff14;
+}
+
+/* ── HEADER BAR ── */
+header{
+ background:var(--dots),#0f1218f0;
+ backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);
+ border:1.5px solid var(--line-hard);
+ border-radius:8px;
+ box-shadow:var(--hard-shadow),inset 0 1px 0 #ffffff14;
+ padding:8px 14px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ min-width:0;
+}
+.brand{gap:9px;min-width:0}
+.brand-mark{
+ width:34px;height:34px;
+ flex:0 0 auto;
+ display:grid;place-items:center;
+ background:var(--lime);
+ color:var(--ink-dark);
+ border-radius:5px;
+ transform:skewX(-10deg);
+ box-shadow:2px 2px 0 #00000099;
+}
+.brand-mark svg{transform:skewX(10deg);stroke:var(--ink-dark)}
+.brand-name{
+ font:900 italic 19px var(--sans);
+ letter-spacing:.3px;
+ color:var(--ink);
+ white-space:nowrap;
+}
+h1{
+ font:700 12px var(--sans);
+ color:var(--muted);
+ border-left:2px solid var(--lime);
+ padding-left:10px;
+ letter-spacing:.5px;
+ white-space:nowrap;
+}
+#mode{
+ color:var(--ink-dark);
+ background:var(--lime);
+ border:0;
+ border-radius:3px;
+ font:800 italic 11px var(--mono);
+ padding:3px 9px;
+ letter-spacing:.4px;
+ transform:skewX(-10deg);
+ white-space:nowrap;
+}
+#mode span,#mode b{display:inline}
+
+.hud{
+ background:#090b0f;
+ border:1.5px solid var(--line-hard);
+ color:var(--ink);
+ padding:5px 10px;
+ font:800 italic 11px var(--mono);
+ letter-spacing:.7px;
+ border-radius:4px;
+ gap:7px;
+ white-space:nowrap;
+}
+#dot{height:8px;width:8px;background:#ffb643;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 3px #ffffff14}
+#info{font:600 11px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+
+.choices{
+ padding:2px;
+ background:#090b0f;
+ border:1.5px solid var(--line-hard);
+ border-radius:5px;
+ gap:2px;
+}
+.choices button{
+ padding:4px 9px;
+ font:800 italic 11px var(--mono);
+ color:var(--muted);
+ background:transparent;
+ border:0;
+ border-radius:3px;
+}
+.choices [aria-pressed=true]{
+ background:var(--lime);
+ color:var(--ink-dark);
+ opacity:1;
+ box-shadow:1px 1px 0 #000000aa;
+}
+
+#radarToggle{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:6px 11px;
+ font:700 12px var(--sans);
+ border-radius:5px;
+ white-space:nowrap;
+}
+#radarToggle[aria-pressed=true]{
+ background:#00f0ff1e;
+ border-color:#00f0ff88;
+ color:#67f7ff;
+}
+#drawerToggle{
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ padding:6px 10px;
+ font:800 12px var(--sans);
+ border-radius:5px;
+ background:var(--surface-2);
+ color:var(--ink);
+ white-space:nowrap;
+}
+#drawerToggle[aria-expanded=false]{
+ background:var(--lime);
+ color:var(--ink-dark);
+ border-color:var(--lime);
+}
+#drawerToggle:disabled{
+ opacity:.62;
+ background:#171c25;
+ border-color:#2f394b;
+ color:#8f9bb0;
+}
+
+/* ── CAMERA VIEWPORT ── */
+.view{
+ position:relative;
+ isolation:isolate;
+ background:
+  radial-gradient(ellipse at 50% 45%,#1d253445 0%,#07090d 75%),
+  repeating-linear-gradient(-45deg,#ffffff04 0 2px,transparent 2px 14px),
+  #06080c;
+ display:grid;
+ place-items:center;
+ overflow:hidden;
+ color:#b8c3d4;
+}
+.video-stage{
+ position:relative;
+ width:100%;
+ height:100%;
+ max-width:100%;
+ max-height:100%;
+ display:grid;
+ place-items:center;
+}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#empty{
+ position:relative;
+ z-index:2;
+ padding:9px 18px;
+ background:#0c0f15e0;
+ border:1.5px solid var(--line-hard);
+ border-left:4px solid var(--lime);
+ font:700 13px var(--sans);
+ letter-spacing:.5px;
+ color:#d7e0ee;
+ transform:skewX(-6deg);
+}
+
+/* Viewfinder reticle overlay (purely decorative, click-through) */
+.reticle{
+ position:absolute;
+ inset:14px;
+ pointer-events:none;
+ z-index:2;
+ transition:inset .24s cubic-bezier(.22,1,.36,1);
+}
+.reticle span{position:absolute;width:26px;height:26px;border:2px solid #d8fa0066}
+.reticle .tl{top:0;left:0;border-right:0;border-bottom:0}
+.reticle .tr{top:0;right:0;border-left:0;border-bottom:0}
+.reticle .bl{bottom:0;left:0;border-right:0;border-top:0}
+.reticle .br{bottom:0;right:0;border-left:0;border-top:0}
+.reticle-cross{
+ position:absolute;
+ left:50%;top:50%;
+ width:128px;height:36px;
+ transform:translate(-50%,-50%);
+ border-top:1px dashed #d8fa002e;
+ pointer-events:none;
+}
+.reticle-cross::before{
+ content:"";position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:2px;height:9px;background:#d8fa004d;
+}
+
+/* ── RADAR DOCK & SETTINGS ── */
+#radar{
+ position:relative;
+ background:var(--dots),#0d1118f0;
+ backdrop-filter:blur(12px);
+ -webkit-backdrop-filter:blur(12px);
+ border:1.5px solid #00f0ff66;
+ border-radius:8px;
+ overflow:hidden;
+ box-shadow:var(--hard-shadow),0 0 18px #00f0ff14;
+}
+#radarZoom{display:block;width:100%;height:100%;padding:0;background:none;border:0;position:relative}
+#radarZoom:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
 #cloud{display:block;width:100%;height:100%}
-#zoomIcon{position:absolute;right:6px;top:6px;color:white;background:#233953ce;padding:4px;border-radius:5px}
+#zoomIcon{
+ position:absolute;right:7px;top:7px;
+ color:var(--ink-dark);
+ background:var(--lime);
+ padding:4px;border-radius:3px;
+ box-shadow:1px 1px 0 #000000aa;
+}
 #radar.large #zoomIcon{transform:rotate(180deg)}
-#cloudState{color:var(--blue)}
-.settings{padding:1px 0 13px;border-bottom:1px solid var(--line);gap:6px 16px}
-#history{display:flex;align-items:center;gap:8px;flex:1;max-width:315px;min-width:160px}
-input{accent-color:var(--blue);margin:0;cursor:pointer}
-#duration{min-width:40px;width:0;flex:1}#seconds{min-width:38px;text-align:right;color:var(--ink);font-weight:650}
-.metrics{padding-top:14px;color:var(--muted);font-size:12px}
-.metrics div{flex:1;text-align:center}.metrics div+div{border-left:1px solid var(--line)}
-strong{display:block;font:650 22px system-ui;color:var(--ink);line-height:1.4}
-.panel{display:flex;flex-direction:column;gap:14px}
-.tag{font-size:13px;color:#465d79;background:var(--pale);border-radius:8px;padding:5px 10px}
-.panel.armed .tag{background:#fff0dd;color:#a04903}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.pad button{touch-action:none;border:1px solid #dae3ef;box-shadow:0 2px 0 #dce3ee;font-size:16px;min-height:43px}
-.pad small{font-size:12px;padding-left:6px;font-weight:500}
+
+.settings{
+ padding:8px 11px;
+ display:flex;
+ flex-direction:column;
+ gap:5px;
+}
+.settings-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.settings b{font:800 italic 12px var(--sans);color:var(--ink);letter-spacing:.4px}
+#cloudState{font:700 11px var(--mono);color:var(--cyan)}
+.settings p{font-size:10px;color:var(--muted);line-height:1.3}
+#history{display:flex;align-items:center;gap:8px;width:100%}
+#history label{font-size:11px;color:var(--muted);white-space:nowrap}
+#duration{min-width:40px;width:0;flex:1}
+#seconds{min-width:34px;text-align:right;color:var(--lime);font:800 italic 12px var(--mono)}
+
+/* ── TELEMETRY METRICS CLUSTER ── */
+.metrics{
+ gap:0;
+ padding:9px 18px;
+ border-bottom:3px solid var(--lime);
+}
+.metrics div{
+ flex:1;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ padding:0 18px;
+ color:var(--muted);
+ font:700 10px var(--sans);
+ letter-spacing:.7px;
+ white-space:nowrap;
+}
+.metrics div+div{border-left:1.5px solid var(--line)}
+.metrics strong{
+ display:block;
+ font:900 italic 28px var(--mono);
+ color:var(--ink);
+ line-height:1.15;
+ margin-top:3px;
+ letter-spacing:-.5px;
+}
+#angle{color:var(--lime)}
+#motion{
+ display:inline-block;
+ font:900 italic 16px var(--sans);
+ line-height:1.15;
+ padding:4px 15px;
+ margin-top:4px;
+ background:var(--lime);
+ color:var(--ink-dark);
+ border-radius:3px;
+ transform:skewX(-10deg);
+ letter-spacing:.8px;
+ box-shadow:2px 2px 0 #000000aa;
+ transition:background-color .15s ease,color .15s ease,box-shadow .15s ease;
+}
+#motion[data-gear=stop]{
+ background:#252e3d;
+ color:#d7e1f0;
+ box-shadow:inset 0 0 0 1.5px #46546e,2px 2px 0 #000000aa;
+}
+#motion[data-gear=fwd]{
+ background:var(--lime);
+ color:var(--ink-dark);
+ box-shadow:0 0 16px #d8fa0066,2px 2px 0 #000000aa;
+}
+#motion[data-gear=rev]{
+ background:var(--orange);
+ color:var(--ink-dark);
+ box-shadow:0 0 16px #ff5c1a66,2px 2px 0 #000000aa;
+}
+#motion.gear-pop{animation:zzzGearPop .22s cubic-bezier(.2,1.4,.35,1)}
+@keyframes zzzGearPop{
+ 0%{transform:skewX(-10deg) scale(.82)}
+ 55%{transform:skewX(-14deg) scale(1.22)}
+ 100%{transform:skewX(-10deg) scale(1)}
+}
+
+/* Radar unfold & zoom kinetic animation */
+#radar:not([hidden]){animation:zzzRadarIn .26s cubic-bezier(.18,1.25,.32,1)}
+#radar.large{animation:zzzRadarZoom .28s cubic-bezier(.18,1.2,.32,1)}
+@keyframes zzzRadarIn{
+ 0%{opacity:0;transform:translateY(14px) scale(.92);clip-path:polygon(0 100%,100% 100%,100% 100%,0 100%)}
+ 100%{opacity:1;transform:none;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+}
+@keyframes zzzRadarZoom{
+ 0%{transform:scale(.86);filter:brightness(1.5)}
+ 100%{transform:scale(1);filter:brightness(1)}
+}
+
+/* Armed reticle lock-on & pause warning pulse */
+.panel.armed~.view .reticle span,
+:root:has(.panel.armed) .view .reticle span{
+ border-color:var(--lime);
+ filter:drop-shadow(0 0 6px #d8fa0088);
+ animation:zzzReticleLock .36s cubic-bezier(.18,1.35,.32,1);
+}
+@keyframes zzzReticleLock{
+ 0%{transform:scale(1.45);opacity:.3}
+ 65%{transform:scale(.93);opacity:1}
+ 100%{transform:scale(1);opacity:1}
+}
+:root[data-paused="1"] .view{
+ border-color:var(--orange)!important;
+ box-shadow:inset 0 0 28px #ff5c1a44,0 0 18px #ff5c1a33!important;
+}
+
+/* ── ZENLESS ZONE ZERO 5-PILLAR KINETIC TRANSITION OVERLAY (#zzzFx) ── */
+#zzzFx,#zzzFx *{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important}
+#zzzFx{
+ position:fixed;
+ inset:0;
+ z-index:65;
+ overflow:hidden;
+ --fx-main:var(--lime);
+ --fx-sub:var(--cyan);
+ --fx-ink:#0b0d10;
+ --halftone:radial-gradient(#0b0d10 1.35px,transparent 1.45px) 0 0/7px 7px;
+}
+#zzzFx[data-fx=halt]{--fx-main:var(--danger);--fx-sub:#ffb643}
+#zzzFx[data-fx=crt]{--fx-main:var(--cyan);--fx-sub:var(--lime)}
+#zzzFx[data-fx=view]{--fx-main:var(--lime);--fx-sub:#ffffff}
+#zzzFx[data-fx=radar]{--fx-main:var(--cyan);--fx-sub:var(--lime)}
+
+#zzzFx .fx-shutter,
+#zzzFx .fx-hazard-ribbon,
+#zzzFx .fx-hazard-cross,
+#zzzFx .fx-glitch,
+#zzzFx .fx-crt,
+#zzzFx .fx-crt-beam,
+#zzzFx .fx-osd,
+#zzzFx .fx-frame,
+#zzzFx .fx-banner,
+#zzzFx #fxWatermark{opacity:0;pointer-events:none}
+
+/* Pillar A: Asymmetric Pop-Art Halftone Mechanical Shutters (VHS deck lock-in) */
+.fx-shutters{position:absolute;inset:0;z-index:2}
+.fx-shutter{position:absolute;will-change:transform,opacity}
+.fx-shutter-tl{
+ top:-10%;left:-10%;width:52%;height:56%;
+ background:var(--halftone),var(--fx-main);
+ border-right:4px solid var(--fx-ink);
+ border-bottom:4px solid var(--fx-ink);
+ box-shadow:8px 8px 0 #000000aa;
+ transform:translate(-115%,-115%) rotate(-13deg);
+ transform-origin:0 0;
+ clip-path:polygon(0 0,100% 0,82% 100%,0 100%);
+}
+.fx-shutter-br{
+ bottom:-10%;right:-10%;width:48%;height:52%;
+ background:var(--halftone),var(--fx-sub);
+ border-left:4px solid var(--fx-ink);
+ border-top:4px solid var(--fx-ink);
+ box-shadow:-8px -8px 0 #000000aa;
+ transform:translate(115%,115%) rotate(-13deg);
+ transform-origin:100% 100%;
+ clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);
+}
+#zzzFx.run .fx-shutter-tl{animation:zzzShutterTL .48s cubic-bezier(.18,1.35,.32,1) forwards}
+#zzzFx.run .fx-shutter-br{animation:zzzShutterBR .48s cubic-bezier(.18,1.35,.32,1) forwards}
+/* Keep CRT mode pure analog television without corner mechanical jaws */
+#zzzFx.run[data-fx=crt] .fx-shutter-tl,
+#zzzFx.run[data-fx=crt] .fx-shutter-br{animation:none!important;opacity:0!important}
+
+@keyframes zzzShutterTL{
+ 0%{opacity:1;transform:translate(-108%,-108%) rotate(-13deg)}
+ 33%{opacity:.96;transform:translate(-12%,-10%) rotate(-12deg)}
+ 54%{opacity:.94;transform:translate(-16%,-14%) rotate(-13.5deg)}
+ 100%{opacity:0;transform:translate(-118%,-118%) rotate(-10deg)}
+}
+@keyframes zzzShutterBR{
+ 0%{opacity:1;transform:translate(108%,108%) rotate(-13deg)}
+ 33%{opacity:.94;transform:translate(14%,12%) rotate(-12deg)}
+ 54%{opacity:.92;transform:translate(18%,16%) rotate(-13.5deg)}
+ 100%{opacity:0;transform:translate(118%,118%) rotate(-10deg)}
+}
+
+/* Pillar B: Scrolling Industrial Caution Tape Ribbons */
+.fx-hazard-ribbon,.fx-hazard-cross{
+ position:absolute;left:-8%;right:-8%;height:26px;z-index:3;
+ background:repeating-linear-gradient(-45deg,var(--fx-main) 0 16px,var(--fx-ink) 16px 32px);
+ border-top:2.5px solid var(--fx-ink);
+ border-bottom:2.5px solid var(--fx-ink);
+ box-shadow:0 6px 22px #000000cc;
+}
+.fx-hazard-ribbon{top:13%;transform:rotate(-2.5deg) scaleX(0)}
+.fx-hazard-cross{bottom:15%;transform:rotate(2.8deg) scaleX(0)}
+#zzzFx.run .fx-hazard-ribbon{animation:zzzHazardA .5s cubic-bezier(.16,1,.3,1) forwards}
+#zzzFx.run[data-fx=halt] .fx-hazard-cross{animation:zzzHazardB .5s cubic-bezier(.16,1,.3,1) .03s forwards}
+#zzzFx.run[data-fx=crt] .fx-hazard-ribbon{animation:none!important;opacity:0!important}
+
+@keyframes zzzHazardA{
+ 0%{opacity:1;transform:rotate(-2.5deg) scaleX(0);background-position:0 0}
+ 26%{opacity:1;transform:rotate(-2.5deg) scaleX(1.04);background-position:56px 0}
+ 72%{opacity:.95;transform:rotate(-2.5deg) scaleX(1.02);background-position:112px 0}
+ 100%{opacity:0;transform:rotate(-2.5deg) scaleX(1.04) scaleY(.1);background-position:160px 0}
+}
+@keyframes zzzHazardB{
+ 0%{opacity:1;transform:rotate(2.8deg) scaleX(0);background-position:0 0}
+ 26%{opacity:1;transform:rotate(2.8deg) scaleX(1.04);background-position:-56px 0}
+ 72%{opacity:.95;transform:rotate(2.8deg) scaleX(1.02);background-position:-112px 0}
+ 100%{opacity:0;transform:rotate(2.8deg) scaleX(1.04) scaleY(.1);background-position:-160px 0}
+}
+/* Armed ambient caution tape scroll */
+.panel.armed .hazard-bar{animation:zzzHazardScroll .65s linear infinite}
+@keyframes zzzHazardScroll{
+ 0%{background-position:0 0}
+ 100%{background-position:28.28px 0}
+}
+
+/* Pillar C: Massive Outlined Street-Graffiti Watermark + High-Contrast ZZZ Stamp */
+#fxWatermark{
+ position:absolute;top:11%;left:50%;z-index:4;
+ transform:translate(-50%,0) skewX(-14deg);
+ font:900 italic clamp(68px,9.5vw,108px) var(--sans);
+ letter-spacing:4px;
+ color:transparent;
+ -webkit-text-stroke:2.2px var(--fx-main);
+ white-space:nowrap;
+ text-shadow:8px 8px 0 #00000080;
+}
+#zzzFx.run #fxWatermark{animation:zzzWatermarkIn .54s cubic-bezier(.18,1.2,.32,1) forwards}
+@keyframes zzzWatermarkIn{
+ 0%{opacity:0;transform:translate(-50%,8px) skewX(-16deg) scale(1.32);letter-spacing:10px}
+ 26%{opacity:.58;transform:translate(-50%,0) skewX(-14deg) scale(.98);letter-spacing:3px}
+ 68%{opacity:.5;transform:translate(-50%,0) skewX(-14deg) scale(1)}
+ 100%{opacity:0;transform:translate(-50%,-16px) skewX(-16deg) scale(1.08)}
+}
+
+.fx-banner{
+ position:absolute;
+ top:18%;
+ left:50%;
+ z-index:10;
+ transform:translate(-50%,0) skewX(-12deg) scale(.9);
+ display:flex;
+ align-items:stretch;
+ background:var(--dots),#0b0d11f6;
+ border:2.5px solid var(--fx-main);
+ box-shadow:8px 8px 0 #000000eb,-3px 0 0 var(--fx-sub),0 0 28px #000000aa;
+ border-radius:4px;
+ overflow:hidden;
+}
+.fx-stripe{
+ width:20px;flex:0 0 auto;
+ background:repeating-linear-gradient(-45deg,var(--fx-main) 0 8px,var(--fx-ink) 8px 16px);
+ border-right:2px solid var(--fx-main);
+}
+.fx-box{
+ padding:9px 26px 10px 18px;
+ display:flex;
+ flex-direction:column;
+ gap:2px;
+}
+.fx-code{
+ font:900 italic 10px var(--mono);
+ letter-spacing:2px;
+ color:var(--fx-ink);
+ background:var(--fx-main);
+ padding:2px 8px;
+ border-radius:2px;
+ align-self:flex-start;
+ box-shadow:1px 1px 0 #00000088;
+}
+.fx-title{
+ font:900 italic 26px var(--sans);
+ letter-spacing:1.4px;
+ color:#ffffff;
+ text-shadow:2px 2px 0 #000000,-2px 0 0 var(--fx-sub),2px 0 0 var(--danger);
+ white-space:nowrap;
+ line-height:1.12;
+}
+.fx-meta{
+ font:700 10px var(--mono);
+ letter-spacing:.9px;
+ color:#9fb0c7;
+ margin-top:1px;
+}
+#zzzFx.run .fx-banner{animation:zzzBannerSlam .54s cubic-bezier(.18,1.3,.32,1) forwards}
+@keyframes zzzBannerSlam{
+ 0%{opacity:0;transform:translate(-60%,0) skewX(-18deg) scale(1.32)}
+ 20%{opacity:1;transform:translate(-50%,0) skewX(-12deg) scale(.96)}
+ 34%{opacity:1;transform:translate(-50%,0) skewX(-12deg) scale(1)}
+ 74%{opacity:1;transform:translate(-50%,0) skewX(-12deg) scale(1)}
+ 100%{opacity:0;transform:translate(-34%,0) skewX(-18deg) scaleX(1.14) scaleY(.12)}
+}
+
+/* Pillar D: RGB Chromatic Glitch Slices */
+.fx-glitch-bars{position:absolute;inset:0;z-index:8;overflow:hidden}
+.fx-glitch{position:absolute;left:-3%;right:-3%;height:11px;will-change:transform,opacity}
+.fx-glitch-1{top:27%}
+.fx-glitch-2{top:51%;height:16px}
+.fx-glitch-3{top:73%}
+#zzzFx.run[data-fx=halt] .fx-glitch-1,
+#zzzFx.run[data-fx=crt] .fx-glitch-1{
+ animation:zzzGlitchH .38s steps(2,end) forwards;
+ background:linear-gradient(90deg,transparent 8%,#00f0ff40 28%,#ff2a3c38 72%,transparent 92%);
+ box-shadow:0 0 0 1px #00f0ffaa,0 0 12px #ff2a3c88;
+}
+#zzzFx.run[data-fx=halt] .fx-glitch-2,
+#zzzFx.run[data-fx=crt] .fx-glitch-2{
+ animation:zzzGlitchH .42s steps(2,end) .03s forwards;
+ background:linear-gradient(90deg,transparent 12%,#ff2a3c44 35%,#d8fa0038 68%,transparent 90%);
+ box-shadow:0 0 0 1px #ff2a3caa,0 0 14px #00f0ff88;
+}
+#zzzFx.run[data-fx=halt] .fx-glitch-3,
+#zzzFx.run[data-fx=crt] .fx-glitch-3{
+ animation:zzzGlitchH .36s steps(2,end) .05s forwards;
+ background:linear-gradient(90deg,transparent 15%,#00f0ff33 45%,transparent 85%);
+ box-shadow:0 0 0 1px var(--fx-sub);
+}
+@keyframes zzzGlitchH{
+ 0%{transform:translateX(-4%) skewX(-6deg);opacity:.95}
+ 25%{transform:translateX(5%) skewX(4deg);opacity:.85}
+ 50%{transform:translateX(-2.5%) skewX(-3deg);opacity:.92}
+ 75%{transform:translateX(3%) skewX(2deg);opacity:.65}
+ 100%{transform:translateX(0);opacity:0}
+}
+
+/* Pillar E: Inter-Knot / HDD CRT TV Channel Switch & Tuning Static */
+.fx-crt{
+ position:absolute;inset:0;z-index:5;
+ background:
+  repeating-linear-gradient(0deg,#00000066 0 2px,transparent 2px 5px),
+  linear-gradient(180deg,transparent 0,#00f0ff22 42%,#d8fa0048 50%,#00f0ff22 58%,transparent 100%);
+}
+.fx-crt-beam{
+ position:absolute;left:0;right:0;top:50%;height:5px;z-index:6;
+ background:#ffffff;
+ box-shadow:0 0 8px #ffffff,0 0 24px var(--fx-main),0 0 48px var(--fx-sub);
+ transform:translateY(-50%) scaleX(0);
+}
+.fx-osd{
+ position:absolute;top:84px;right:calc(var(--pad,16px) + var(--right-w,344px) + var(--gap,14px) + 14px);z-index:9;
+ font:900 italic 13px var(--mono);
+ letter-spacing:1.3px;
+ color:var(--lime);
+ background:#06080cf0;
+ border:1.5px solid var(--lime);
+ border-left:5px solid var(--lime);
+ padding:6px 14px;
+ white-space:nowrap;
+ text-shadow:0 0 8px #d8fa0066;
+ box-shadow:4px 4px 0 #000000cc;
+}
+:root:has(.panel:not(.armed).collapsed) .fx-osd{right:24px}
+@media(max-width:960px){
+ .fx-osd{top:72px;right:14px;max-width:calc(100vw - 28px);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+ .fx-banner{max-width:calc(100vw - 28px)}
+ .fx-title{font-size:20px}
+}
+#zzzFx.run[data-fx=crt] .fx-crt{animation:zzzCrtFlash .48s ease-out forwards}
+#zzzFx.run[data-fx=crt] .fx-crt-beam{animation:zzzCrtBeam .46s cubic-bezier(.16,1,.3,1) forwards}
+#zzzFx.run[data-fx=crt] .fx-osd{animation:zzzOsdIn .52s cubic-bezier(.18,1.2,.32,1) forwards}
+
+@keyframes zzzCrtFlash{
+ 0%{opacity:0;transform:scaleY(.03)}
+ 24%{opacity:.96;transform:scaleY(1)}
+ 100%{opacity:0;transform:scaleY(1)}
+}
+@keyframes zzzCrtBeam{
+ 0%{transform:translateY(-50%) scaleX(0);opacity:1}
+ 24%{transform:translateY(-50%) scaleX(1);opacity:1}
+ 100%{transform:translateY(-50%) scaleX(1) scaleY(26);opacity:0}
+}
+@keyframes zzzOsdIn{
+ 0%{opacity:0;transform:translateX(24px) skewX(-10deg)}
+ 24%{opacity:1;transform:translateX(0) skewX(-10deg)}
+ 72%{opacity:1;transform:translateX(0) skewX(-10deg)}
+ 100%{opacity:0;transform:translateX(-12px) skewX(-10deg)}
+}
+
+/* Persistent HDD TV Tuning Static inside .view while camera is restarting (WAIT) */
+:root[data-tuning="1"] .view::after{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:
+  repeating-linear-gradient(0deg,#00000038 0 2px,transparent 2px 4px),
+  repeating-linear-gradient(90deg,#00f0ff08 0 3px,#d8fa0008 3px 6px,transparent 6px 11px),
+  radial-gradient(ellipse at 50% 50%,#00f0ff18 0%,transparent 72%);
+ animation:zzzTuningStatic .16s steps(3,end) infinite;
+}
+@keyframes zzzTuningStatic{
+ 0%{opacity:.65;background-position:0 0,0 0,0 0}
+ 50%{opacity:.85;background-position:0 2px,4px 0,0 0}
+ 100%{opacity:.6;background-position:0 -1px,-3px 0,0 0}
+}
+
+/* Edge Frame Flash & Radar Mini-Pulse */
+.fx-frame{
+ position:absolute;inset:8px;z-index:4;
+ border:3px solid var(--fx-main);border-radius:10px;
+ box-shadow:inset 0 0 34px #d8fa002e,0 0 22px #d8fa0038;
+}
+#zzzFx[data-fx=halt] .fx-frame{box-shadow:inset 0 0 38px #ff2a3c44,0 0 24px #ff2a3c44}
+#zzzFx[data-fx=crt] .fx-frame{box-shadow:inset 0 0 36px #00f0ff38,0 0 22px #00f0ff40}
+#zzzFx.run .fx-frame{animation:zzzFramePulse .46s ease-out forwards}
+@keyframes zzzFramePulse{
+ 0%{opacity:0;transform:scale(1.016)}
+ 22%{opacity:.9;transform:scale(1)}
+ 100%{opacity:0;transform:scale(1)}
+}
+#zzzFx.run[data-fx=radar] .fx-frame{animation:zzzRadarFlash .28s ease-out forwards}
+@keyframes zzzRadarFlash{
+ 0%{opacity:0}
+ 32%{opacity:.72;box-shadow:inset 0 0 28px #00f0ff44,0 0 16px #00f0ff55}
+ 100%{opacity:0}
+}
+#zzzFx.run[data-fx=radar] #fxWatermark,
+#zzzFx.run[data-fx=radar] .fx-banner,
+#zzzFx.run[data-fx=radar] .fx-shutter,
+#zzzFx.run[data-fx=radar] .fx-hazard-ribbon,
+#zzzFx.run[data-fx=radar] .fx-hazard-cross,
+#zzzFx.run[data-fx=radar] .fx-glitch,
+#zzzFx.run[data-fx=radar] .fx-crt,
+#zzzFx.run[data-fx=radar] .fx-crt-beam,
+#zzzFx.run[data-fx=radar] .fx-osd{animation:none!important;opacity:0!important}
+
+/* Panel recoil & FPV Reticle dynamic response to WASD driving vectors */
+:root:has(#zzzFx.run[data-fx=arm]) .panel:not(.collapsed),
+:root:has(#zzzFx.run[data-fx=halt]) .panel:not(.collapsed){
+ animation:zzzPanelRecoil .28s cubic-bezier(.2,1.35,.35,1);
+}
+@keyframes zzzPanelRecoil{
+ 0%{transform:scale(.972) translateX(7px);filter:brightness(1.28)}
+ 100%{transform:none;filter:none}
+}
+.reticle,.reticle-cross{transition:transform .16s cubic-bezier(.2,1.3,.35,1),inset .24s cubic-bezier(.22,1,.36,1)}
+:root[data-drive=fwd] .view .reticle{transform:scale(.984)}
+:root[data-drive=rev] .view .reticle{transform:scale(1.014)}
+:root[data-turn=left] .view .reticle-cross{transform:translate(-54%,-50%) rotate(-3deg);border-top-color:#d8fa0077}
+:root[data-turn=right] .view .reticle-cross{transform:translate(-46%,-50%) rotate(3deg);border-top-color:#d8fa0077}
+
+@media(prefers-reduced-motion:reduce){
+ #zzzFx,:root[data-tuning="1"] .view::after{display:none!important}
+ *,*::before,*::after,.view,.metrics,.panel,.reticle,.reticle-cross{animation:none!important;transition:none!important}
+}
+
+/* ── SWITCH NOTICE ── */
+#switchInfo{
+ font-size:11px;
+ color:#d7e0ee;
+ padding:5px 13px;
+ border-radius:4px;
+ background:#0d1118f2;
+ border:1.5px solid var(--line-hard);
+ box-shadow:var(--hard-shadow);
+ white-space:nowrap;
+ pointer-events:none;
+}
+#switchInfo.notice{
+ color:var(--lime);
+ border-color:var(--lime);
+ background:#151a07f5;
+ font-weight:700;
+}
+
+/* ── RIGHT CONTROL PANEL ── */
+.panel{
+ display:flex;
+ flex-direction:column;
+ gap:12px;
+ padding:0 15px 15px;
+ overflow:hidden;
+}
+.hazard-bar{
+ height:6px;
+ margin:0 -15px 2px;
+ background:repeating-linear-gradient(-45deg,var(--lime) 0 10px,#12151c 10px 20px);
+ border-bottom:1.5px solid #000000aa;
+ flex:0 0 auto;
+}
+.panel-head{padding-bottom:8px;border-bottom:1.5px solid var(--line)}
+.panel h2{font:900 italic 16px var(--sans);letter-spacing:.4px}
+.tag{
+ font:800 italic 11px var(--sans);
+ color:#c8d3e3;
+ background:#1e2430;
+ border:1.5px solid var(--line-hard);
+ border-radius:3px;
+ padding:4px 10px;
+ transform:skewX(-8deg);
+ letter-spacing:.4px;
+}
+.panel.armed .tag{
+ background:var(--lime);
+ border-color:var(--lime);
+ color:var(--ink-dark);
+ box-shadow:0 0 14px #d8fa0055;
+}
+
+/* WASD Industrial Arcade Keycaps — Tactile Mechanical Slam, Halftone Sheen, Shockwave & Locked Shake */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{
+ position:relative;
+ overflow:visible;
+ touch-action:none;
+ background:linear-gradient(180deg,#262f40,#181e28);
+ border:1.5px solid #4a5975;
+ border-bottom:4px solid #080a0e;
+ box-shadow:inset 0 1px 0 #ffffff1c,0 2px 0 #00000088;
+ font:900 18px var(--sans);
+ font-style:normal;
+ color:var(--ink);
+ min-height:48px;
+ border-radius:6px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ transition:transform .09s cubic-bezier(.2,1.4,.35,1),background-color .1s ease,border-color .1s ease,box-shadow .12s ease;
+}
+.pad button:enabled:hover{
+ border-color:var(--lime);
+ transform:translateY(-1.5px);
+ box-shadow:inset 0 1px 0 #ffffff28,0 4px 0 #000000bb,0 0 12px #d8fa0028;
+}
+.pad button:disabled{
+ opacity:.82;
+ color:#97a5bc;
+ background:linear-gradient(180deg,#1a202c,#131720);
+ border-color:#2e384b;
+ border-bottom-color:#0b0e13;
+}
+.pad small{font:700 11px var(--sans);font-style:normal;color:var(--muted)}
+.pad button:disabled small{color:#77849a}
 #w{grid-column:2}#a{grid-column:1}
-.pad .on,#arm{background:var(--blue);border-color:var(--blue);color:white;box-shadow:none}
-#steering,.speed{border-top:1px solid var(--line);padding-top:11px}
-#steerValue,#limit{font:650 18px system-ui;color:var(--blue)}
-#steerValue{margin-right:auto}#centerSteer{padding:6px 12px;font-size:12px;color:var(--blue)}
-.dial{position:relative;margin:0 auto;max-width:310px}
+
+/* Active pressed keycap (.on): mechanical bottom-out + halftone pop fill + razor sheen + neon shockwave */
+.pad .on,.pad .on:hover{
+ background:radial-gradient(#0b0d1024 1px,transparent 1.2px) 0 0/5px 5px,var(--lime);
+ border-color:#f4ff8a;
+ border-bottom:1.5px solid #6e8000;
+ color:var(--ink-dark);
+ box-shadow:0 0 20px #d8fa0080,inset 0 1px 0 #ffffffaa;
+ transform:translateY(3px) scale(.97);
+ animation:zzzKeySlam .18s cubic-bezier(.2,1.55,.35,1);
+}
+.pad .on small{color:#181d00;font-weight:800}
+.pad .on::before{
+ content:"";
+ position:absolute;
+ inset:0;
+ border-radius:4px;
+ pointer-events:none;
+ background:linear-gradient(115deg,transparent 20%,#ffffffb8 48%,transparent 72%);
+ background-size:220% 100%;
+ animation:zzzKeySheen .28s ease-out forwards;
+}
+.pad .on::after{
+ content:"";
+ position:absolute;
+ inset:-2px;
+ border-radius:8px;
+ border:2px solid var(--lime);
+ pointer-events:none;
+ animation:zzzKeyRing .28s cubic-bezier(.16,1,.3,1) forwards;
+}
+/* Release spring bounce & Locked WASD keypress rejection feedback (via data-fx-key, zero class conflict) */
+.pad button[data-fx-key=up]{animation:zzzKeyRelease .2s cubic-bezier(.2,1.5,.35,1)}
+.pad button[data-fx-key=locked]{
+ animation:zzzKeyLocked .28s steps(2,end);
+ border-color:var(--orange)!important;
+ color:#ffd7c4!important;
+ box-shadow:0 0 14px #ff5c1a66!important;
+}
+@keyframes zzzKeySlam{
+ 0%{transform:translateY(0) scale(1)}
+ 38%{transform:translateY(4px) scale(.93)}
+ 76%{transform:translateY(2px) scale(1.03)}
+ 100%{transform:translateY(3px) scale(.97)}
+}
+@keyframes zzzKeySheen{
+ 0%{background-position:130% 0;opacity:1}
+ 100%{background-position:-60% 0;opacity:0}
+}
+@keyframes zzzKeyRing{
+ 0%{inset:-1px;opacity:.95}
+ 100%{inset:-10px;opacity:0}
+}
+@keyframes zzzKeyRelease{
+ 0%{transform:translateY(2px) scale(.97);border-color:var(--cyan)}
+ 55%{transform:translateY(-2px) scale(1.04);border-color:var(--cyan)}
+ 100%{transform:none}
+}
+@keyframes zzzKeyLocked{
+ 0%{transform:translateX(-4px)}
+ 25%{transform:translateX(4px)}
+ 50%{transform:translateX(-3px)}
+ 75%{transform:translateX(3px)}
+ 100%{transform:none}
+}
+
+/* Steering Fan Dial & Interactive Value Pop */
+#steering,.speed{border-top:1.5px solid var(--line);padding-top:10px}
+#steering b,.speed b{font:800 italic 13px var(--sans);letter-spacing:.3px}
+#steerValue,#limit{font:900 italic 18px var(--mono);color:var(--lime);display:inline-block}
+#steerValue[data-pop="1"],#limit[data-pop="1"],#seconds[data-pop="1"]{animation:zzzValPop .18s cubic-bezier(.2,1.5,.35,1)}
+@keyframes zzzValPop{
+ 0%{transform:scale(1)}
+ 45%{transform:scale(1.22);color:#ffffff;text-shadow:0 0 10px var(--lime)}
+ 100%{transform:scale(1)}
+}
+#steerValue{margin-right:auto}
+#centerSteer{
+ padding:4px 11px;
+ font:800 italic 11px var(--sans);
+ color:var(--ink-dark);
+ background:var(--lime);
+ border-color:var(--lime);
+ border-radius:3px;
+ transform:skewX(-8deg);
+ box-shadow:2px 2px 0 #000000aa;
+}
+#centerSteer:enabled:hover{transform:skewX(-8deg) translate(-1.5px,-1.5px);box-shadow:4px 4px 0 #000000dd,0 0 12px #d8fa0055;background:#e5ff38}
+#centerSteer:enabled:active{transform:skewX(-8deg) translate(1.5px,1.5px);box-shadow:1px 1px 0 #000000aa}
+.dial{position:relative;margin:4px auto 0;max-width:288px}
 #steer{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 #fan{display:block;width:100%;cursor:crosshair;touch-action:none;user-select:none}
-#steer:focus-visible+#fan{outline:2px solid #76abff;border-radius:10px}
-#fan text{font:600 12px system-ui;fill:#50627d}
-#fan .limit{fill:#ab4709}
-#steering p{text-align:center}
-.speed{margin-top:-5px;padding-top:7px}
-#speed{width:100%;margin:11px 0 2px}
-#hint{color:#536683;font-size:12px;line-height:1.5}
-.actions button{flex:1;padding:13px 4px;font-size:15px}
-#stop{background:#d43240;color:white}
-#latency{grid-column:1/-1}
-#latencyValue{font:600 16px monospace;color:var(--blue)}
-#latencyPlot{height:68px;margin:18px 12px 0 38px;position:relative;background:linear-gradient(#e4eaf2 1px,transparent 1px) 0 0/100% 50%;border-bottom:1px solid var(--line)}
+#fan:active #knob{r:6.5;filter:drop-shadow(0 0 8px #d8fa00)}
+#steer:focus-visible+#fan{outline:2px solid var(--lime);border-radius:8px}
+#fan text{font:700 12px var(--mono);fill:var(--muted)}
+#fan .limit{fill:var(--orange)}
+#steering p{text-align:center;font-size:11px;color:var(--muted);margin-top:2px}
+input[type=range]:active::-webkit-slider-thumb{transform:skewX(-12deg) scale(1.2);box-shadow:0 0 0 2px #ffffff,0 0 14px var(--lime)}
+input[type=range]:active::-moz-range-thumb{transform:skewX(-12deg) scale(1.2);box-shadow:0 0 0 2px #ffffff,0 0 14px var(--lime)}
+
+/* Speed Limit */
+#speed{width:100%;margin:8px 0 2px}
+.speed .tiny{font-family:var(--mono);font-size:11px}
+
+/* Hint */
+#hint{
+ color:#c2cee0;
+ font-size:11px;
+ line-height:1.45;
+ background:#0c0f15;
+ border:1px solid var(--line);
+ border-left:3px solid var(--lime);
+ border-radius:4px;
+ padding:7px 9px;
+}
+
+/* Action Buttons & Universal ZZZ Polychrome Click Burst */
+button[data-pop="1"]{animation:zzzBtnBurst .26s cubic-bezier(.16,1,.3,1)}
+@keyframes zzzBtnBurst{
+ 0%{box-shadow:0 0 0 0 #d8fa00dd,0 0 0 0 #00f0ffaa}
+ 100%{box-shadow:0 0 0 8px #d8fa0000,0 0 0 14px #00f0ff00}
+}
+.actions{gap:10px;padding-top:2px}
+#arm{
+ flex:1;
+ padding:12px 6px;
+ font:900 italic 15px var(--sans);
+ letter-spacing:.6px;
+ color:var(--ink-dark);
+ background:var(--lime);
+ border:2px solid var(--lime);
+ border-radius:5px;
+ box-shadow:3px 3px 0 #000000bb,0 0 18px #d8fa0038;
+ transform:skewX(-6deg);
+}
+#arm:enabled:hover{
+ background:#e6ff3b;
+ border-color:#ffffff;
+ transform:skewX(-6deg) translate(-2px,-2px);
+ box-shadow:5px 5px 0 #000000dd,0 0 24px #d8fa0070;
+}
+#arm:enabled:active{
+ transform:skewX(-6deg) translate(2px,2px) scale(.97);
+ box-shadow:1px 1px 0 #000000bb;
+}
+#arm[data-nudge="1"]{animation:zzzArmNudge .42s cubic-bezier(.2,1.5,.35,1)}
+@keyframes zzzArmNudge{
+ 0%{transform:skewX(-6deg) scale(1);box-shadow:0 0 0 0 #d8fa00ee,3px 3px 0 #000}
+ 40%{transform:skewX(-6deg) scale(1.07);box-shadow:0 0 0 10px #d8fa0033,5px 5px 0 #000}
+ 100%{transform:skewX(-6deg) scale(1);box-shadow:0 0 0 16px #d8fa0000,3px 3px 0 #000}
+}
+#arm:disabled{
+ opacity:1;
+ background:#1b212d;
+ border-color:#343e52;
+ color:#7e8ba1;
+ box-shadow:none;
+}
+.stop-wrap{
+ flex:1.15;
+ padding:3px;
+ background:repeating-linear-gradient(-45deg,var(--lime) 0 8px,#17080a 8px 16px);
+ border-radius:6px;
+ box-shadow:3px 3px 0 #000000cc,0 0 18px #ff2a3c44;
+ transform:skewX(-6deg);
+ transition:transform .1s cubic-bezier(.2,1.4,.35,1),box-shadow .14s ease;
+}
+.stop-wrap:hover{
+ transform:skewX(-6deg) translate(-2px,-2px);
+ box-shadow:5px 5px 0 #000000ee,0 0 26px #ff2a3c80;
+ animation:zzzHazardScroll .45s linear infinite;
+}
+.stop-wrap:active,.stop-wrap[data-slam="1"]{
+ animation:zzzStopSlam .24s cubic-bezier(.2,1.55,.35,1);
+}
+@keyframes zzzStopSlam{
+ 0%{transform:skewX(-6deg) scale(1)}
+ 35%{transform:skewX(-6deg) translate(3px,3px) scale(.93)}
+ 75%{transform:skewX(-6deg) translate(-1px,-1px) scale(1.03)}
+ 100%{transform:skewX(-6deg) scale(1)}
+}
+#stop{
+ width:100%;
+ padding:10px 4px;
+ font:900 italic 14px var(--sans);
+ letter-spacing:.5px;
+ background:linear-gradient(180deg,#ff3b4c,#c91426);
+ border:1.5px solid #ff7d88aa;
+ color:#ffffff;
+ border-radius:3px;
+ text-shadow:0 1px 2px #00000080;
+}
+#stop:hover{background:linear-gradient(180deg,#ff5261,#db182b);border-color:#ffffffaa}
+
+/* ── LATENCY CARD ── */
+#latency{padding:11px 13px;display:flex;flex-direction:column;gap:6px}
+#latency h2{font:800 italic 13px var(--sans);letter-spacing:.3px}
+#latencyValue{font:900 italic 16px var(--mono);color:var(--lime)}
+#latencyPlot{
+ height:60px;
+ margin:8px 2px 0 32px;
+ position:relative;
+ background:linear-gradient(#2a3345 1px,transparent 1px) 0 0/100% 50%;
+ border-bottom:1.5px solid var(--line-hard);
+}
 #latencyPlot svg{display:block;width:100%;height:100%;overflow:visible}
-#latencyPlot span{position:absolute;right:calc(100% + 8px);transform:translateY(-50%);font:12px monospace;color:var(--muted)}
-#latencyTime{display:flex;justify-content:space-between;margin:8px 0 0 30px;font-size:11px;color:var(--muted)}
-@media(min-width:1200px){
- .grid{grid-template-rows:auto 1fr;row-gap:12px;align-items:stretch}
- .monitor{grid-row:1/3;display:flex;flex-direction:column}
- .metrics{flex:1;min-height:62px}
- .panel{gap:11px}
- #latency{grid-column:2;padding:12px 18px;display:flex;flex-direction:column}
- #latency h2{font-size:14px}
- #latencyPlot{height:auto;min-height:48px;flex:1;margin:12px 4px 0 32px}
- #latencyPlot svg{position:absolute;inset:0}
- #latencyTime{margin:5px 0 0 30px}
-}
-/* Fit the video to the available height without cropping the camera feed. */
-@media(min-width:1200px) and (min-height:726px){
+#latencyPlot span{position:absolute;right:calc(100% + 6px);transform:translateY(-50%);font:700 10px var(--mono);color:var(--muted)}
+#latencyTime{display:flex;justify-content:space-between;margin:8px 0 0 30px;font:10px var(--mono);color:var(--muted)}
+
+/* ── DESKTOP SAFE-ZONE + COLLAPSIBLE FULL-BLEED FPV LAYOUT (>= 961px) ── */
+@media(min-width:961px){
  :root{
-  --edge:18px;
-  --workspace:calc(100dvh - 63px - 2 * var(--edge));
-  --controls:clamp(350px,26vw,440px);
-  --video-ratio:calc(16 / 9);
-  /* Reserve the camera header, telemetry, card padding and column gap. */
-  --desk:calc((var(--workspace) - 260px) * var(--video-ratio) + var(--controls) + 56px);
+  --pad:16px;
+  --head-h:54px;
+  --left-w:268px;
+  --right-w:344px;
+  --bot-h:76px;
+  --gap:14px;
  }
- :root:has(#video[height="480"]){--video-ratio:calc(4 / 3)}
- main{margin-block:var(--edge)}
- .grid{min-height:var(--workspace);grid-template-columns:minmax(0,1fr) var(--controls)}
- .panel{gap:clamp(10px,calc(6dvh - 39px),24px)}
- .dial{max-width:clamp(300px,calc(42dvh - 50px),380px)}
- .pad button{min-height:clamp(43px,5.5dvh,64px)}
+ body{overflow:hidden;height:100dvh;width:100vw}
+
+ /* Option B: Safe-zone viewport when control drawer is open (100% unobstructed camera feed) */
+ .view{
+  position:fixed;
+  top:calc(var(--pad) + var(--head-h) + var(--gap));
+  left:calc(var(--pad) + var(--left-w) + var(--gap));
+  right:calc(var(--pad) + var(--right-w) + var(--gap));
+  bottom:calc(var(--pad) + var(--bot-h) + var(--gap));
+  border:1.5px solid var(--line-hard);
+  border-radius:8px;
+  box-shadow:var(--hard-shadow),inset 0 1px 0 #ffffff12;
+  z-index:0;
+  transition:top .24s cubic-bezier(.22,1,.36,1),right .24s cubic-bezier(.22,1,.36,1),bottom .24s cubic-bezier(.22,1,.36,1),left .24s cubic-bezier(.22,1,.36,1),border-radius .2s ease;
+ }
+
+ /* Collapsing drawer (only possible when locked) expands camera edge-to-edge full screen */
+ :root:has(.panel:not(.armed).collapsed) .view{
+  top:0;right:0;bottom:0;left:0;
+  border-width:0;
+  border-radius:0;
+  box-shadow:none;
+ }
+ :root:has(.panel:not(.armed).collapsed) .view .reticle{
+  top:calc(var(--pad) + var(--head-h) + 16px);
+  left:calc(var(--pad) + var(--left-w) + 16px);
+  right:20px;
+  bottom:calc(var(--pad) + var(--bot-h) + 16px);
+ }
+
+ header{
+  position:fixed;
+  top:var(--pad);left:var(--pad);right:var(--pad);
+  height:var(--head-h);
+  z-index:30;
+ }
+
+ /* Resolution hint hidden unless active notice or hovering/focusing resolution selector */
+ #switchInfo{
+  position:fixed;
+  top:calc(var(--pad) + var(--head-h) + 8px);
+  left:calc(50vw + (var(--left-w) - var(--right-w))/2);
+  transform:translate(-50%,-6px);
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .16s ease,transform .16s ease,visibility .16s;
+  z-index:35;
+ }
+ #switchInfo.notice,
+ :root:has(#resolution:hover) #switchInfo,
+ :root:has(#resolution:focus-within) #switchInfo{
+  opacity:1;
+  visibility:visible;
+  transform:translate(-50%,0);
+ }
+ :root:has(.panel:not(.armed).collapsed) #switchInfo{left:50vw}
+
+ #latency{
+  position:fixed;
+  top:calc(var(--pad) + var(--head-h) + var(--gap));
+  left:var(--pad);
+  width:var(--left-w);
+  z-index:22;
+ }
+ .radar-dock{
+  position:fixed;
+  bottom:var(--pad);
+  left:var(--pad);
+  width:var(--left-w);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  z-index:26;
+ }
+ #radar{width:100%;height:228px}
+ #radar.large{
+  position:fixed;
+  left:var(--pad);
+  bottom:calc(var(--pad) + 96px);
+  width:min(580px,calc(100vw - var(--right-w) - 3 * var(--pad) - var(--gap)));
+  height:min(510px,calc(100dvh - var(--head-h) - 3 * var(--pad) - 110px));
+  z-index:45;
+ }
+
+ /* Centered strictly beneath the safe-zone camera axis */
+ .metrics{
+  position:fixed;
+  bottom:var(--pad);
+  left:calc(50vw + (var(--left-w) - var(--right-w))/2);
+  height:var(--bot-h);
+  transform:translateX(-50%) skewX(-8deg);
+  min-width:min(500px,calc(100vw - 2 * var(--pad) - var(--left-w) - var(--right-w) - 2 * var(--gap)));
+  transition:left .24s cubic-bezier(.22,1,.36,1);
+  z-index:24;
+ }
+ .metrics>*{transform:skewX(8deg)}
+ :root:has(.panel:not(.armed).collapsed) .metrics{left:50vw}
+
+ /* Snug height hugging content (no middle dead space); never collapsible when armed */
+ .panel{
+  position:fixed;
+  top:calc(var(--pad) + var(--head-h) + var(--gap));
+  right:var(--pad);
+  bottom:auto;
+  max-height:calc(100dvh - 2 * var(--pad) - var(--head-h) - var(--gap));
+  width:var(--right-w);
+  z-index:28;
+  transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .2s ease;
+  overflow-y:auto;
+ }
+ .panel.collapsed{
+  transform:translateX(calc(100% + 28px));
+  opacity:0;
+  pointer-events:none;
+ }
+ /* Hard safety invariant: armed car NEVER hides the control panel or emergency stop */
+ .panel.armed.collapsed{
+  transform:none!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+ }
 }
-@media(min-width:1200px) and (min-height:726px) and (max-height:810px){
- :root{--edge:10px}
- .panel{padding-block:12px;gap:8px}
- .dial{max-width:275px}
- #latency{padding-block:9px}
- #latencyPlot{min-height:34px}
+
+/* 2K / Ultrawide scale (>= 2000px) */
+@media(min-width:2000px){
+ :root{
+  --pad:22px;
+  --head-h:58px;
+  --left-w:304px;
+  --right-w:376px;
+  --bot-h:84px;
+  --gap:16px;
+ }
+ #radar{height:264px}
+ .dial{max-width:316px}
+ .pad button{min-height:54px;font-size:19px}
+ .metrics strong{font-size:32px}
 }
-@media(min-width:901px) and (max-width:1199px){
- .panel{align-self:stretch;justify-content:space-between}
+
+/* Compact desktop / laptop screens (961px..1440px, e.g. 1366x768 & 1440x900) */
+@media(min-width:961px) and (max-width:1440px){
+ :root{
+  --pad:12px;
+  --head-h:50px;
+  --left-w:240px;
+  --right-w:318px;
+  --bot-h:70px;
+  --gap:10px;
+ }
+ .metrics{min-width:min(440px,calc(100vw - 2 * var(--pad) - var(--left-w) - var(--right-w) - 2 * var(--gap)));padding:7px 12px}
+ .metrics div{padding:0 12px}
+ .metrics strong{font-size:25px}
+ #motion{font-size:15px;padding:3px 13px}
 }
-@media(max-width:1100px){.grid{gap:12px}section{padding:13px}.panel{gap:11px}.choices button{padding:6px}.settings{gap:6px}}
-@media(max-width:900px),(max-height:725px){
- main{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
- .actions{position:fixed;bottom:0;right:0;left:0;z-index:4;padding:9px max(4%,calc(50% - 320px)) calc(9px + env(safe-area-inset-bottom));background:white;box-shadow:0 -3px 18px #15365a16}
+@media(min-width:961px) and (max-width:1280px){
+ header .brand h1,#info{display:none}
 }
-@media(max-width:900px){
- .grid{grid-template-columns:100%}main{max-width:720px;margin-top:10px}
- header{padding-block:9px}.brand{font-size:17px}.brand svg{width:30px;height:30px}h1{font-size:14px;margin:0;padding-left:10px}
- .panel{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:18px}
- .panel>.row,#hint{grid-column:1/-1}#steering{grid-column:2;grid-row:2/4;border:0;padding:0}
- .pad button{padding:6px 1px}.pad small{padding-left:3px}
+
+/* Shorter laptop height budget (e.g. 1366x768 / 1280x720) — zero scrollbar */
+@media(min-width:961px) and (max-height:840px){
+ .panel{gap:8px;padding:0 13px 12px}
+ .hazard-bar{margin:0 -13px 0}
+ .pad{gap:6px}
+ .pad button{min-height:40px;font-size:16px}
+ .dial{max-width:236px;margin-top:2px}
+ #steering,.speed{padding-top:7px}
+ #steering p{display:none}
+ #speed{margin:6px 0 1px}
+ #hint{padding:6px 8px;font-size:10.5px}
+ #arm{padding:10px 4px;font-size:14px}
+ #stop{padding:8px 4px;font-size:13px}
+ #radar{height:184px}
+ #latencyPlot{height:48px}
 }
-@media(max-width:620px){
- main{width:97%}section{padding:10px;border-radius:13px}
- .panel{display:flex;align-items:stretch}.panel>.row{order:-2}.pad{order:-1}
- .brand{gap:7px}h1{font-size:13px}#mode{font-size:11px;padding:4px 6px}
- h2{font-size:15px}.choices{width:100%}.choices button{flex:1}
- .camera-head{gap:5px}.view{margin:8px 0}.metrics{padding-top:8px}.metrics strong{font-size:17px}
- #radar{bottom:6px;right:6px;width:32%;height:53%;border-radius:8px}
- #radar.large{width:calc(100% - 12px);height:calc(100% - 47px)}
- .hud,#radarToggle{top:6px;font-size:10px;padding:5px 7px}.hud{left:6px}#radarToggle{right:6px}
- #history{max-width:none}#zoomIcon{width:18px;height:18px;padding:2px;top:3px;right:3px}
- .settings{padding-bottom:6px}.dial{max-width:265px}
-}
-@media(max-width:620px){
- #mode span{display:none}
- .pad{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+
+/* ── MOBILE / TABLET RESPONSIVE (<= 960px) ── */
+@media(max-width:960px){
+ body{display:flex;flex-direction:column;overflow-y:auto;padding:10px 10px calc(82px + env(safe-area-inset-bottom))}
+ header{order:-2;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+ .brand h1,#drawerToggle,#info,#mode span{display:none}
+ .top-mid{width:100%;justify-content:space-between;flex-wrap:wrap}
+ .top-right{margin-left:auto}
+ .choices{flex:1;min-width:0}
+ .choices button{flex:1;min-width:0;padding:5px 4px}
+ .view{order:-1;border:1.5px solid var(--line-hard);border-radius:8px;margin-bottom:10px;aspect-ratio:16/9}
+ .reticle{inset:10px}
+ .reticle span{width:20px;height:20px}
+ .radar-dock{margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+ #radar{width:100%;height:240px}
+ #radar.large{height:380px}
+ .metrics{margin-bottom:10px;padding:10px 8px}
+ .metrics div{padding:0 6px}
+ .metrics strong{font-size:22px}
+ #switchInfo{display:none;text-align:center;margin-bottom:10px;white-space:normal}
+ #switchInfo.notice{display:block}
+ .panel{margin-bottom:10px}
+ .pad{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
  #w,#a{grid-column:auto}
  #w{grid-column:2;grid-row:1}#a{grid-column:1;grid-row:1}
- .pad small{display:block;padding:0}
- .pad button{min-height:48px}
- .panel{gap:9px}
- .settings{gap:3px}
- .settings>div:first-child{display:flex;align-items:center;width:100%;gap:6px;flex-wrap:wrap;font-size:12px}
- .settings p{margin-left:auto;font-size:11px}
- #duration{height:24px}
+ .pad button{min-height:48px;min-width:0;flex-direction:column;gap:1px;padding:5px 2px}
+ .actions{
+  position:fixed;bottom:0;left:0;right:0;z-index:40;
+  padding:9px 12px calc(9px + env(safe-area-inset-bottom));
+  background:#0e1117f5;
+  border-top:2px solid var(--lime);
+  box-shadow:0 -8px 24px #00000099;
+ }
 }
-@media(max-width:360px){.brand{font-size:15px}h1{font-size:12px}.settings p{width:100%}}
-@media(max-width:620px){
- #switchInfo{display:none}
- #switchInfo.notice{display:block}
- .metrics{padding-top:4px}
- .metrics strong{font-size:16px}
- .grid{gap:8px}
-}
-@media(max-width:360px){.settings p{width:auto;font-size:10px}.settings>div:first-child{gap:3px}}
-@media(orientation:landscape) and (max-height:510px) and (min-width:640px){
- header{display:none}
- main{max-width:none;margin-top:5px;width:99%}
- .grid{grid-template-columns:minmax(0,1fr) 35%;gap:6px}
- section{padding:7px;border-radius:10px}
- .panel{display:flex;align-items:stretch;gap:6px}
- .monitor{display:flex;flex-direction:column}
- .view{order:-1;margin:0 0 6px}
- .camera-head{order:1;margin-top:8px}
- .pad button{padding:3px;min-height:33px;font-size:14px}
- .pad small{font-size:10px}
- .dial{max-width:208px}
- #steering{padding:0;border:0}
- #steering p{display:none}
- .actions{left:auto;width:35%;padding:6px;gap:6px}
- .actions button{padding:10px 0;font-size:13px}
- .settings{padding-bottom:5px}
- #switchInfo{order:2}
+@media(max-width:480px){
+ .brand-name{font-size:16px}
+ .metrics strong{font-size:18px}
+ #motion{font-size:14px;padding:2px 10px}
 }
 </style>
-<header><div class="brand"><svg width="37" height="37" viewBox="0 0 28 28" fill="none" stroke="white" stroke-width="2.5"><circle cx="14" cy="14" r="11"/><path d="M3 12h22M9 12l5 6 5-6M14 18v7"/></svg>OriginCar <h1>远程驾驶台</h1></div><span class="tag" id="mode"><span>RDK X3 · </span>实车模式</span></header>
-<main><div class="grid">
-<section class="monitor">
-<div class="row camera-head">
-<div><h2>前置摄像头</h2><span class="tiny" id="info">等待视频</span></div>
-<div class="choices" id="resolution" role="group" aria-label="分辨率">
-<button value="1080" aria-pressed="false">1080p</button><button value="720" aria-pressed="false">720p</button><button value="480" aria-pressed="false">480p</button><button value="360" aria-pressed="false">360p</button>
-</div></div>
+
 <div class="view">
-<span id="empty">正在连接摄像头…</span><canvas id="video" width="1920" height="1080"></canvas>
-<div class="hud"><i id="dot"></i><span id="cam">CONNECTING</span></div>
-<button id="radarToggle" aria-pressed="true" aria-controls="radar"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4"/><path d="M10 10L18 2"/></svg>雷达小窗</button>
-<div id="radar">
-<button id="radarZoom" aria-label="放大雷达点云" aria-expanded="false">
-<canvas id="cloud" aria-label="车头朝上，红色斜线为车身估计范围，距离环间隔半米"></canvas>
-<svg id="zoomIcon" width="25" height="25" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3H9M11 17H17V11M3 3L9 9M17 17L11 11"/></svg>
-</button></div></div>
-<div class="row settings">
-<div><b>激光雷达</b> <span class="tiny" id="cloudState">连接中</span>
-<p>每圈 0.5 米 · 红斜线为车身估计范围</p></div>
-<div class="tiny" id="history"><label for="duration">保留时长</label><input type="range" id="duration" min="0.1" step="0.1" max="3" value="1"><output id="seconds" for="duration">1 秒</output></div>
+ <div class="reticle" aria-hidden="true"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span><div class="reticle-cross"></div></div>
+ <div class="video-stage">
+  <span id="empty">正在连接摄像头…</span>
+  <canvas id="video" width="1920" height="1080"></canvas>
+ </div>
 </div>
-<div class="metrics"><div>指令速度 · m/s<strong id="vel">0.00</strong></div><div>目标转角<strong id="angle">0°</strong></div><div>运动指令<strong id="motion">停车</strong></div></div>
-<p id="switchInfo" role="status" style="margin-top:10px;text-align:center">锁车后可切换分辨率，摄像头会短暂重启。</p></section>
-<section class="panel"><div class="row"><h2>底盘控制</h2><span id="state" class="tag">已锁定</span></div>
-<div class="pad"><button id="w">W<small>↑ 前进</small></button><button id="a">A<small>← 左转</small></button><button id="s">S<small>↓ 后退</small></button><button id="d">D<small>右转 →</small></button></div>
-<div id="steering">
-<div class="row"><b>固定转角</b><output id="steerValue" for="steer">15°</output><button id="centerSteer">归零</button></div>
-<div class="dial">
-<input id="steer" aria-label="固定转角" type="range" min="0" max="23" step="1" value="15">
-<svg id="fan" viewBox="0 0 300 140" aria-hidden="true">
-<path id="fanBase" fill="#edf2f9" stroke="#d6e2ef"/>
-<path id="fanRange" fill="#c7defe"/>
-<path id="ticks" stroke="#7190b6" stroke-width="1.5"/>
-<path id="fanArc" fill="none" stroke="#2464df" stroke-width="4" stroke-linecap="round"/>
-<g id="fanLabels" text-anchor="middle" dominant-baseline="middle"></g>
-<path id="limitTicks" stroke="#cc6016" stroke-width="3" stroke-linecap="round"/>
-<circle id="knob" r="5" fill="#2363df" stroke="white" stroke-width="2"/>
-<g fill="#1e3b63"><path id="needle" d="M150 40L154 123H146Z"/><circle cx="150" cy="123" r="8"/><circle cx="150" cy="123" r="3" fill="white"/></g>
-</svg></div>
-<p>拖动或滚轮调角度 · 按住 A / D 转向</p>
+
+<header>
+ <div class="brand">
+  <div class="brand-mark" aria-hidden="true">
+   <svg width="20" height="20" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="14" cy="14" r="10"/><path d="M4 12h20M9 12l5 6 5-6M14 18v6"/></svg>
+  </div>
+  <span class="brand-name">OriginCar</span>
+  <h1>远程驾驶台</h1>
+  <span class="tag" id="mode"><span>RDK X3 · </span>实车模式</span>
+ </div>
+ <div class="top-mid">
+  <div class="hud"><i id="dot"></i><span id="cam">CONNECTING</span></div>
+  <span class="tiny" id="info">等待视频</span>
+  <div class="choices" id="resolution" role="group" aria-label="分辨率">
+   <button value="1080" aria-pressed="false">1080p</button><button value="720" aria-pressed="false">720p</button><button value="480" aria-pressed="false">480p</button><button value="360" aria-pressed="false">360p</button>
+  </div>
+ </div>
+ <div class="top-right">
+  <button id="radarToggle" aria-pressed="true" aria-controls="radar"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4"/><path d="M10 10L18 2"/></svg>雷达小窗</button>
+  <button id="drawerToggle" aria-expanded="true" aria-controls="controlPanel">收起面板</button>
+ </div>
+</header>
+
+<p id="switchInfo" role="status">锁车后可切换分辨率，摄像头会短暂重启。</p>
+
+<section id="latency" class="zzz-card" aria-label="最近 30 秒的视频请求延迟">
+ <div class="row"><h2>视频请求延迟 <span class="tiny">（ms）</span></h2><span id="latencyValue">— ms</span></div>
+ <div id="latencyPlot">
+  <span style="top:0" id="latencyTop">100</span><span style="top:50%" id="latencyMid">50</span><span style="top:100%">0</span>
+  <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+   <path id="latencyLine" fill="none" stroke="#d8fa00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+  </svg>
+ </div>
+ <div id="latencyTime"><span>30 秒前</span><span>20 秒前</span><span>10 秒前</span><span>现在</span></div>
+</section>
+
+<div class="radar-dock">
+ <div id="radar">
+  <button id="radarZoom" aria-label="放大雷达点云" aria-expanded="false">
+   <canvas id="cloud" aria-label="车头朝上，红色斜线为车身估计范围，距离环间隔半米"></canvas>
+   <svg id="zoomIcon" width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 9V3H9M11 17H17V11M3 3L9 9M17 17L11 11"/></svg>
+  </button>
+ </div>
+ <div class="settings zzz-card">
+  <div class="settings-top"><b>激光雷达</b><span id="cloudState">连接中</span></div>
+  <div id="history"><label for="duration">保留时长</label><input type="range" id="duration" min="0.1" step="0.1" max="3" value="1"><output id="seconds" for="duration">1 秒</output></div>
+  <p>每圈 0.5 米 · 红斜线为车身估计范围</p>
+ </div>
 </div>
-<div class="speed"><div class="row"><b>速度上限</b><span id="limit">0.30 m/s</span></div><input id="speed" aria-label="速度上限" type="range" min="5" max="65" value="30"><div class="row tiny"><span>0.05 m/s</span><span>0.65 m/s</span></div></div>
-<div class="note" id="hint">解锁后按住行驶，松开停车。请在安全场地操作。</div>
-<div class="actions"><button id="arm">解锁实车</button><button id="stop">■ 急停 · 空格</button></div></section>
-<section id="latency" aria-label="最近 30 秒的视频请求延迟">
-<div class="row"><h2>视频请求延迟 <span class="tiny">（ms）</span></h2><span id="latencyValue">— ms</span></div>
-<div id="latencyPlot">
-<span style="top:0" id="latencyTop">100</span><span style="top:50%" id="latencyMid">50</span><span style="top:100%">0</span>
-<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-<path id="latencyLine" fill="none" stroke="#235de5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-</svg></div>
-<div id="latencyTime"><span>30 秒前</span><span>20 秒前</span><span>10 秒前</span><span>现在</span></div>
-</section></div></main>
+
+<div class="metrics zzz-card">
+ <div>指令速度 · m/s<strong id="vel">0.00</strong></div>
+ <div>目标转角<strong id="angle">0°</strong></div>
+ <div>运动指令<strong id="motion">停车</strong></div>
+</div>
+
+<section id="controlPanel" class="panel zzz-card">
+ <div class="hazard-bar" aria-hidden="true"></div>
+ <div class="row panel-head"><h2>底盘控制</h2><span id="state" class="tag">已锁定</span></div>
+ <div class="pad"><button id="w">W<small>↑ 前进</small></button><button id="a">A<small>← 左转</small></button><button id="s">S<small>↓ 后退</small></button><button id="d">D<small>右转 →</small></button></div>
+ <div id="steering">
+  <div class="row"><b>固定转角</b><output id="steerValue" for="steer">15°</output><button id="centerSteer">归零</button></div>
+  <div class="dial">
+   <input id="steer" aria-label="固定转角" type="range" min="0" max="23" step="1" value="15">
+   <svg id="fan" viewBox="0 0 300 140" aria-hidden="true">
+    <path id="fanBase" fill="#141820" stroke="#303849"/>
+    <path id="fanRange" fill="#d8fa002e"/>
+    <path id="ticks" stroke="#5c687f" stroke-width="1.5"/>
+    <path id="fanArc" fill="none" stroke="#d8fa00" stroke-width="4" stroke-linecap="round"/>
+    <g id="fanLabels" text-anchor="middle" dominant-baseline="middle"></g>
+    <path id="limitTicks" stroke="#ff5c1a" stroke-width="3.2" stroke-linecap="round"/>
+    <circle id="knob" r="5" fill="#d8fa00" stroke="#0b0d10" stroke-width="2"/>
+    <g fill="#f4f7fb"><path id="needle" d="M150 40L154 123H146Z"/><circle cx="150" cy="123" r="8"/><circle cx="150" cy="123" r="3" fill="#0b0d10"/></g>
+   </svg>
+  </div>
+  <p>拖动或滚轮调角度 · 按住 A / D 转向</p>
+ </div>
+ <div class="speed"><div class="row"><b>速度上限</b><span id="limit">0.30 m/s</span></div><input id="speed" aria-label="速度上限" type="range" min="5" max="65" value="30"><div class="row tiny"><span>0.05 m/s</span><span>0.65 m/s</span></div></div>
+ <div class="note" id="hint">解锁后按住行驶，松开停车。请在安全场地操作。</div>
+ <div class="actions"><button id="arm">解锁实车</button><div class="stop-wrap"><button id="stop">■ 急停 · 空格</button></div></div>
+</section>
+
+<div id="zzzFx" aria-hidden="true">
+ <div id="fxWatermark">ENGAGED</div>
+ <div class="fx-shutters">
+  <div class="fx-shutter fx-shutter-tl"></div>
+  <div class="fx-shutter fx-shutter-br"></div>
+ </div>
+ <div class="fx-hazard-ribbon"></div>
+ <div class="fx-hazard-cross"></div>
+ <div class="fx-glitch-bars">
+  <div class="fx-glitch fx-glitch-1"></div>
+  <div class="fx-glitch fx-glitch-2"></div>
+  <div class="fx-glitch fx-glitch-3"></div>
+ </div>
+ <div class="fx-crt"></div>
+ <div class="fx-crt-beam"></div>
+ <div class="fx-osd" id="fxOsd">CH-1080P // SIGNAL TUNING</div>
+ <div class="fx-frame"></div>
+ <div class="fx-banner">
+  <div class="fx-stripe"></div>
+  <div class="fx-box">
+   <span class="fx-code" id="fxCode">HDD // SYSTEM</span>
+   <strong class="fx-title" id="fxTitle">实车已接入</strong>
+   <span class="fx-meta" id="fxMeta">HDD // REC ● 00:00</span>
+  </div>
+ </div>
+</div>
 <script>
 const $=s=>document.querySelector(s), txt=(id,v)=>$('#'+id).textContent=v;
 const ACK_MS=450,FRAME_MS=550,RETRY_MS=300,MAX_MISSES=10;
@@ -622,4 +1775,193 @@ function initCloud(){
  poll()
 }
 initCloud()
+;// UI-only: ZZZ 5-pillar mode transitions, tactile arcade key/button FX & drawer safety lock.
+(()=>{
+ const fx=document.getElementById('zzzFx'),panel=document.getElementById('controlPanel'),drawerBtn=document.getElementById('drawerToggle');
+ const fxCode=document.getElementById('fxCode'),fxTitle=document.getElementById('fxTitle'),fxMeta=document.getElementById('fxMeta');
+ const fxWatermark=document.getElementById('fxWatermark'),fxOsd=document.getElementById('fxOsd');
+ const camEl=document.getElementById('cam'),stateEl=document.getElementById('state'),motionEl=document.getElementById('motion');
+ const resGroup=document.getElementById('resolution'),armBtn=document.getElementById('arm'),stopBtn=document.getElementById('stop');
+ const stopWrap=stopBtn?stopBtn.closest('.stop-wrap'):null;
+ const radarToggle=document.getElementById('radarToggle'),radarZoom=document.getElementById('radarZoom');
+ if(!fx||!panel)return;
+
+ let runTimer=0;
+ const stampTime=()=>new Date().toTimeString().slice(0,8);
+ const fire=(mode,code,title,meta,watermark,osd='')=>{
+  clearTimeout(runTimer);
+  fx.classList.remove('run');
+  fx.dataset.fx=mode;
+  if(fxCode)fxCode.textContent=code;
+  if(fxTitle)fxTitle.textContent=title;
+  if(fxMeta)fxMeta.textContent=meta;
+  if(fxWatermark)fxWatermark.textContent=watermark;
+  if(fxOsd)fxOsd.textContent=osd;
+  void fx.offsetWidth;
+  fx.classList.add('run');
+  runTimer=setTimeout(()=>fx.classList.remove('run'),620);
+ };
+
+ const pulseAttr=(el,attr,val,ms)=>{
+  if(!el)return;
+  if(el._zzzTimers&&el._zzzTimers[attr])clearTimeout(el._zzzTimers[attr]);
+  el._zzzTimers=el._zzzTimers||{};
+  delete el.dataset[attr];
+  void el.offsetWidth;
+  el.dataset[attr]=val;
+  el._zzzTimers[attr]=setTimeout(()=>{delete el.dataset[attr];},ms);
+ };
+
+ // 1. Panel armed / collapsed state machine + hard safety lock
+ let prevArmed=panel.classList.contains('armed'),prevCollapsed=panel.classList.contains('collapsed'),guard=false;
+ const syncDrawer=(armed,collapsed)=>{
+  if(!drawerBtn)return;
+  if(drawerBtn.disabled!==armed)drawerBtn.disabled=armed;
+  const exp=String(!collapsed);
+  if(drawerBtn.getAttribute('aria-expanded')!==exp)drawerBtn.setAttribute('aria-expanded',exp);
+  const label=armed?'行驶中禁收':collapsed?'展开面板':'收起面板';
+  if(drawerBtn.textContent!==label)drawerBtn.textContent=label;
+ };
+ const onPanelClass=()=>{
+  if(guard)return;
+  const armed=panel.classList.contains('armed');
+  let collapsed=panel.classList.contains('collapsed');
+  if(armed&&collapsed){
+   guard=true;
+   panel.classList.remove('collapsed');
+   guard=false;
+   collapsed=false;
+  }
+  const armedChanged=armed!==prevArmed;
+  const collapsedChanged=collapsed!==prevCollapsed;
+  prevArmed=armed;
+  prevCollapsed=collapsed;
+  syncDrawer(armed,collapsed);
+  if(armedChanged){
+   if(armed){
+    fire('arm','HDD // DRIVE ENGAGED','实车已接入 · ARMED','HDD // REC ● '+stampTime(),'ENGAGED');
+   }else{
+    const reason=(stateEl&&stateEl.textContent||'已锁定').trim();
+    const emerg=reason.includes('急停');
+    fire('halt','SAFETY // OVERRIDE',emerg?'紧急制动 · 已锁定':reason,'HDD // LOCK ● '+stampTime(),emerg?'E-STOP':'OVERRIDE');
+   }
+  }else if(collapsedChanged&&!armed){
+   fire('view',collapsed?'OPTICS // FULL-BLEED':'OPTICS // SAFE-ZONE',collapsed?'全屏图传视界':'战术安全视界',collapsed?'FPV // HUD ● DIRECT':'FPV // HUD ● COCKPIT',collapsed?'FULL-FPV':'COCKPIT');
+  }
+ };
+ if(drawerBtn){
+  drawerBtn.onclick=()=>{
+   if(panel.classList.contains('armed'))return;
+   panel.classList.toggle('collapsed');
+  };
+ }
+ new MutationObserver(onPanelClass).observe(panel,{attributes:true,attributeFilter:['class']});
+ syncDrawer(prevArmed,prevCollapsed);
+
+ // 2. Text observers: #state (pause warning), #motion (gear pop), #cam (CRT tuning & live link)
+ const watchText=(el,cb)=>{
+  if(!el)return;
+  let prev=(el.textContent||'').trim();
+  cb(prev,'',true);
+  new MutationObserver(()=>{
+   const cur=(el.textContent||'').trim();
+   if(cur===prev)return;
+   const old=prev;
+   prev=cur;
+   cb(cur,old,false);
+  }).observe(el,{childList:true,characterData:true,subtree:true});
+ };
+ watchText(stateEl,(cur)=>{
+  if(cur.includes('暂停'))document.documentElement.dataset.paused='1';
+  else delete document.documentElement.dataset.paused;
+ });
+ watchText(motionEl,(cur,_old,init)=>{
+  const g=cur==='前进'?'fwd':cur==='后退'?'rev':'stop';
+  motionEl.dataset.gear=g;
+  if(!init){
+   motionEl.classList.remove('gear-pop');
+   void motionEl.offsetWidth;
+   motionEl.classList.add('gear-pop');
+  }
+ });
+ watchText(camEl,(cur,old,init)=>{
+  if(cur==='WAIT')document.documentElement.dataset.tuning='1';
+  else delete document.documentElement.dataset.tuning;
+  if(!init&&cur==='LIVE'&&old!=='LIVE'&&!panel.classList.contains('armed')){
+   fire('crt','HDD // VIDEO LINKED','图传信号已锁定','HDD // SYNC ● '+stampTime(),'SIGNAL','CH-LIVE // SIGNAL LOCKED');
+  }
+ });
+ for(const id of ['steerValue','limit','seconds']){
+  const el=document.getElementById(id);
+  watchText(el,(_c,_o,init)=>{if(!init)pulseAttr(el,'pop','1',200);});
+ }
+
+ // 3. Resolution channel switch, radar mini-flash & E-STOP hammer slam
+ if(resGroup){
+  resGroup.addEventListener('click',e=>{
+   const b=e.target.closest('button');
+   if(!b||b.disabled||b.getAttribute('aria-pressed')==='true')return;
+   const label=b.textContent.trim().toUpperCase();
+   fire('crt','HDD // CHANNEL SWITCH','切换 '+label+' 频道','HDD // TUNE ● '+stampTime(),'CH-TUNE','CH-'+label+' // SIGNAL TUNING');
+  },true);
+ }
+ if(stopBtn){
+  stopBtn.addEventListener('click',()=>{
+   pulseAttr(stopWrap,'slam','1',260);
+   if(!panel.classList.contains('armed')){
+    fire('halt','SAFETY // E-STOP','紧急制动 · 已锁定','HDD // HALT ● '+stampTime(),'E-STOP');
+   }
+  });
+ }
+ for(const rb of [radarToggle,radarZoom]){
+  if(rb)rb.addEventListener('click',()=>fire('radar','','','',''));
+ }
+
+ // 4. Tactile WASD release bounce, FPV reticle vector tilt, locked WASD nudge & universal button burst
+ const wasdEls={w:document.getElementById('w'),a:document.getElementById('a'),s:document.getElementById('s'),d:document.getElementById('d')};
+ const wasOn={w:false,a:false,s:false,d:false};
+ const syncVectors=()=>{
+  const w=wasdEls.w&&wasdEls.w.classList.contains('on'),s=wasdEls.s&&wasdEls.s.classList.contains('on');
+  const a=wasdEls.a&&wasdEls.a.classList.contains('on'),d=wasdEls.d&&wasdEls.d.classList.contains('on');
+  if(w!==s)document.documentElement.dataset.drive=w?'fwd':'rev';
+  else delete document.documentElement.dataset.drive;
+  if(a!==d)document.documentElement.dataset.turn=a?'left':'right';
+  else delete document.documentElement.dataset.turn;
+ };
+ const keyMO=new MutationObserver(()=>{
+  for(const k of ['w','a','s','d']){
+   const el=wasdEls[k];
+   if(!el)continue;
+   const on=el.classList.contains('on');
+   if(wasOn[k]&&!on)pulseAttr(el,'fxKey','up',220);
+   wasOn[k]=on;
+  }
+  syncVectors();
+ });
+ for(const k of ['w','a','s','d']){
+  if(wasdEls[k])keyMO.observe(wasdEls[k],{attributes:true,attributeFilter:['class']});
+ }
+
+ window.addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.code==='Space'||e.code==='Escape'){
+   pulseAttr(stopWrap,'slam','1',260);
+   if(!panel.classList.contains('armed')){
+    fire('halt','SAFETY // E-STOP','紧急制动 · 已锁定','HDD // HALT ● '+stampTime(),'E-STOP');
+   }
+   return;
+  }
+  const k=(e.key||'').toLowerCase();
+  if(wasdEls[k]&&(!panel.classList.contains('armed')||wasdEls[k].disabled)){
+   pulseAttr(wasdEls[k],'fxKey','locked',300);
+   if(!panel.classList.contains('armed')&&armBtn&&!armBtn.disabled)pulseAttr(armBtn,'nudge','1',440);
+  }
+ });
+
+ document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button');
+  if(!b||b.disabled||b.id==='radarZoom')return;
+  pulseAttr(b,'pop','1',280);
+ });
+})();
 </script></html>
